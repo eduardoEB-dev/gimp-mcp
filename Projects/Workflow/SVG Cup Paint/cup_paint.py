@@ -3,7 +3,7 @@
   python -I cup_paint.py "<cup.3mf>" [--work "<append work folder>" ...] [--out "<out.3mf>"]
                          [--slots "White=2,Black=3"] [--body "#FFFFFF"] [--force]
 
-Finds the append runs that made the art by itself: every NewCupProject\\*\\ folder with a cup run
+Finds the append runs that made the art by itself: NewCupProject\\Drafts\\<Name>\\work (+ Lid/Insert, old\\*) with a cup run
 (Work\\<Name>_tris.json + STL\\<Name> - <Color>.stl) or a lid run (Work\\<Name>_lid_tris.json +
 STL\\<Name> Lid - <Color>.stl) whose triangles are in the 3MF. Cup art and lid art may come from different runs.
 Every matching triangle gets its color's filament slot; the cup and lid bodies keep theirs. Geometry is not
@@ -111,6 +111,7 @@ def main():
     ap.add_argument("--slots", default="", help='color=slot overrides, e.g. "White=2,Black=3"')
     ap.add_argument("--body", help="slot 1 filament color, e.g. #FFFFFF (default: keep)")
     ap.add_argument("--force", action="store_true", help="overwrite out (also allows out == cup)")
+    ap.add_argument("--allow-missing", type=float, default=0, help="percent of a color's art triangles that may be missing (re-saved cups); they keep their old paint")
     a = ap.parse_args()
     out = a.out or os.path.splitext(a.cup)[0] + " - Painted.3mf"
     if os.path.exists(out) and not a.force: die(f"{out} exists (--force to overwrite)")
@@ -143,7 +144,10 @@ def main():
         return best
 
     # The append runs whose art is in this 3MF (newest first; one art set per part).
-    works = a.work or sorted(glob.glob(os.path.join(PROJECTS, "*")), key=os.path.getmtime, reverse=True)
+    # work folders live in Drafts\<Name>\work (+ work\Lid, work\Insert) and Drafts\<Name>\old\*; old root folders still searched
+    pats = ("*", r"Drafts\*\work", r"Drafts\*\work\*", r"Drafts\*\old\*")
+    found = {w for p in pats for w in glob.glob(os.path.join(PROJECTS, p)) if os.path.isdir(os.path.join(w, "Work"))}
+    works = a.work or sorted(found, key=os.path.getmtime, reverse=True)
     chosen = {}
     for w in works:
         for s in load_sets(w):
@@ -230,7 +234,9 @@ def main():
             got = int((s["color"] == k).sum())
             print(f"  {c}: {got}/{len(s['stls'][c])} triangles -> slot {slots[h]} ({h}, {'existing filament' if h in matched else 'recolored spare slot' if slots[h] <= len(fil) else 'new'})")
             if got < len(s["stls"][c]): short[f"{s['kind']} {c}"] = (got, len(s["stls"][c]))
-    if short: die(f"some art triangles not found: {short}. Nothing written")
+    if short and all(100 * (n - g) / n <= a.allow_missing for g, n in short.values()):
+        print(f"WARNING: some art triangles not found, within --allow-missing {a.allow_missing}%: {short}. They keep their old paint")
+    elif short: die(f"some art triangles not found: {short}. Nothing written (re-saved cup: --allow-missing 0.5)")
 
     same = lambda h, sl: h in matched or (sl <= len(fil) and np.linalg.norm(rgb(fil[sl - 1]) - rgb(h)) <= NEAR)
     clash = {sl: used[sl] for h, sl in slots.items() if sl in used and not same(h, sl)}
@@ -277,7 +283,8 @@ def main():
         new_texts[m["member"]] = TRI_RE.sub(repaint, m["text"])
         hits += int((s["color"] >= 0).sum())
 
-    with NamedTemporaryFile(dir=os.path.dirname(os.path.abspath(out)), suffix=".3mf", delete=False) as st:
+    stage = os.path.join(os.path.dirname(os.path.abspath(out)), "work"); os.makedirs(stage, exist_ok=True)   # cancelled runs leave junk in work
+    with NamedTemporaryFile(dir=stage, suffix=".3mf", delete=False) as st:
         tmp = st.name
     try:
         with zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zo:
