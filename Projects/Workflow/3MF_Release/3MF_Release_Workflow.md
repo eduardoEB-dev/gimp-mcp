@@ -1,6 +1,13 @@
 # TryCatch Designs: 3MF Release Workflow
 
-**For Claude:** the user will give you this file, a Bambu Studio `.3mf`, and render images. Do every step below without being asked. Stop and ask only where a step says **ASK**.
+**For Claude, Qwen and other agents:** the user will give you this file, a Bambu Studio `.3mf`, and render images. Do every step below without being asked. Stop and ask only where a step says **ASK**.
+
+**Agent rules (every cup workflow; they apply the same when you get this doc alone, without the Cup Pipeline).**
+- **Never create, edit, move or delete anything in a workflow folder** (`G:\gimp-mcp\Projects\Workflow\`, `G:\Blender\blender-mcp\Projects\Workflows\`). Files you write (spec, description, notes) go in the project or output folder. Log rows go in your report; the user adds them.
+- **Only run this doc's tools**, as `python -I <tool>.py` shell commands. Never write your own scripts, never read a tool's `.py` to debug it, never hand-make or hand-edit SVGs, masks, `layers.json` or 3MFs. Wrong output → look the symptom up in this doc and change the flags. After **2 failed tries**, stop and **ASK** (show the command, its output and the check image).
+- **No MCP.** Never Blender MCP, GIMP MCP or a JavaScript `execute` tool; tools that need Blender start it headless. "Not connected" is not a blocker: run the shell command.
+- **Folders.** Cup 3MFs (Final, Repaired, Painted, optimized, snap-in) and work folders live in `G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\` (`work\` latest, `old\` older). Only 3MF Release writes `NewCupProject\Final\<Group>\<Name>\`.
+- **Release rules.** One run per optimized file (each printer, and the snap-in set too). Renders: the hero first, then the other `Drafts\*_logo.png`, never `Drafts\stale\`. Snap-in file: title `<Title> - Snap-In Logo`; its description adds one line (the logo is a separate multi-color piece that prints flat, ironed, and snaps into a pocket on the cup) and `snap-in logo` in the plate list.
 
 ## Brand details (use exactly)
 
@@ -31,7 +38,7 @@ If any of these change, update this table **and** `OUR_URLS` / `DESIGNER` at the
 Folder layout (`G:\gimp-mcp\Projects\Workflow\3MF_Release\`):
 - `3MF_Release_Workflow.md`: this file.
 - `clean_3mf.py`: the cleaner.
-- `descriptions\`: one `<name>.html` per release. Save each new description here.
+- `descriptions\`: past descriptions (read-only examples). New ones go in the project folder (step 4).
 
 ```
 python -I clean_3mf.py <src.3mf> <dst.3mf> "<Title>" <description.html> <hero> [more renders...]
@@ -50,9 +57,9 @@ What it does:
 1. **Inspect the source.** List its metadata, `Auxiliaries/` contents, plates and objects (the cleaner prints these too). Note any author name, URL or ID that isn't ours.
 2. **Inspect the renders.** Look at every image. Check that they match the model in the 3MF: same design, text and colors as the plates. Flag any mismatch (wrong text, missing parts, colors not in the 3MF's filaments) and **ASK** before continuing.
 3. **Title.** Use the user's title if given. Otherwise draft one from the plate and object names, and say what you picked. Titles, file names and descriptions are **always generic**: no character, team or brand names (copyright), e.g. "Happy Blue Creature Cooler Cup", "Texas Basketball Team Cooler Cup". Plate names that carry such names don't go in the description either. The cup product is "Cooler Cup", never "Coozie". If no title is given, **ASK** with 3 generic options.
-4. **Description.** Write `descriptions\<short-name>.html`, using the template below. Describe only what is actually in the file: the plates, what's printed in which color, and what the variants are. Don't claim "no supports" or "no AMS" unless the user confirms it. Show the user the text.
-5. **Run `clean_3mf.py`.** Never overwrite the source or any existing file (the cleaner refuses an existing output). Default output for printer-optimized sources (`*_a1mini_optimized.3mf`, `*_x2d_optimized.3mf`) is `<source folder>\Etsy <Name>\<Title> A1 mini - Etsy.3mf` / `<Title> X2D - Etsy.3mf` (like `Etsy Snoopy\`); otherwise `<source folder>\Etsy <Name>\<Title> - Etsy.3mf`. `<source folder>\Final\<Title> - Final.3mf` collides with the existing finals, so don't use it. The user may name another folder.
-6. **Check against previous data.** Read `G:\Blender\blender-mcp\Projects\NewCupProject\Final\*.3mf`, the earlier releases, and compare:
+4. **Description.** Write `<project>\Release\<short-name>.html` (no project folder: `Release\` next to the source 3MF), never in this workflow's `descriptions\`, using the template below. Describe only what is actually in the file: the plates, what's printed in which color, and what the variants are. Don't claim "no supports" or "no AMS" unless the user confirms it. Show the user the text.
+5. **Run `clean_3mf.py`.** Never overwrite the source or any existing file (the cleaner refuses an existing output). Cups: output is `G:\Blender\blender-mcp\Projects\NewCupProject\Final\<Group>\<Name>\<Title> X2D.3mf` / `<Title> A1 mini.3mf` (Group = `Teams` or `Characters`; sources live in `NewCupProject\Drafts\<Name>\`). No ` - Etsy` in names. Only a copy reworked to get under Etsy's 20 MB limit goes in an `Etsy\` subfolder (`Final\<Group>\<Name>\Etsy\<Title> X2D.3mf`, like Snoopy). Other products: `<source folder>\Release\<Title> X2D.3mf` etc. The user may name another folder.
+6. **Check against previous data.** Read `G:\Blender\blender-mcp\Projects\NewCupProject\Final\<Group>\*\*.3mf`, the earlier releases, and compare:
    - Designer and links are identical to the brand table.
    - No leftover foreign names. `animuL67` came in from the base project's print settings, so look for it specifically, and for any new name you find.
    - The plate and object structure looks like a complete project, for example not missing a cap or pins plate that earlier releases had.
@@ -106,5 +113,17 @@ Past examples: `descriptions\` in this folder (grinch, snoopy, base).
 | 2026-11-10 | `NewCupProject\Final\EtsyStitch\Happy Blue Creature Grinch Cooler Cup X2D - Etsy.3mf` | 1 ad render (hero: Grinch front_logo) |
 | 2026-11-28 | `NewCupProject\Final\Etsy Woodstock\Little Yellow Bird Cooler Cup A1 mini - Etsy.3mf` (from `Woodstock Cooler Cup - Final - Painted_a1mini_optimized.3mf`) | 6 ad renders from `Cup\Ad Images\Woodstock\Drafts` (hero: hero_cup_logo) |
 | 2026-11-28 | `NewCupProject\Final\Etsy Woodstock\Little Yellow Bird Cooler Cup X2D - Etsy.3mf` (from `Woodstock Cooler Cup - Final - Painted_x2d_optimized.3mf`) | 6 ad renders from `Cup\Ad Images\Woodstock\Drafts` (hero: hero_cup_logo) |
+| 2026-11-29 | `NewCupProject\Final\Teams\Texans\Horn Texas Football Team Cooler Cup X2D.3mf` / `A1 mini.3mf` (from `Drafts\Texans\..._optimized.3mf`, Qwen pipeline) | 6 ad renders from `Cup\Ad Images\Texans\Drafts` (hero: hero_cup_logo) |
+| 2026-11-29 | `NewCupProject\Final\Teams\Spurs Color\Texas Basketball Team Color Cooler Cup - Snap-In Logo X2D.3mf` (from `Drafts\Spurs Color\...Snap-In Logo_x2d_optimized.3mf`) | 8 ad renders from `Cup\Ad Images\Spurs Color\Drafts` (hero: hero_cup_logo) |
+| 2026-11-29 | `NewCupProject\Final\Characters\Grinch\Green Holiday Grump Cooler Cup - Snap-In Logo X2D / A1 mini.3mf` | 8 ad renders from `Cup\Ad Images\Drafts` (hero: merry_hero) |
+| 2026-11-29 | `NewCupProject\Final\Characters\Woodstock\Little Yellow Bird Cooler Cup - Snap-In Logo X2D / A1 mini.3mf` | 6 from `Woodstock\Drafts` (hero: hero_cup) |
+| 2026-11-29 | `NewCupProject\Final\Characters\Capibara\Capybara Cooler Cup - Snap-In Logo X2D.3mf` | 8 from `Capibara\Drafts` (hero: hero_lid_1) |
+| 2026-11-29 | `NewCupProject\Final\Characters\Stitch\Happy Blue Creature Cooler Cup - Snap-In Logo X2D.3mf` | 7 from `Happy Blue Creature\Standard\Drafts` (hero: hero_cap) |
+| 2026-11-29 | `NewCupProject\Final\Characters\Stitch Grinch\Happy Blue Creature Holiday Suit Cooler Cup - Snap-In Logo X2D.3mf` | 7 from `Happy Blue Creature\Grinch\Drafts` (hero: hero_cap) |
+| 2026-11-29 | `NewCupProject\Final\Teams\Spurs BW\Texas Basketball Team BW Cooler Cup - Snap-In Logo X2D / A1 mini.3mf` | 6 from `Spurs BW\Drafts` (hero: hero) |
+| 2026-11-29 | `NewCupProject\Final\Teams\Texans\Horn Texas Football Team Cooler Cup - Snap-In Logo X2D / A1 mini.3mf` | 6 from `Texans\Drafts` (hero: hero_cup) |
+| 2026-11-29 | `NewCupProject\Final\Characters\Snoopy\Holiday Beagle Cooler Cup - Snap-In Logo X2D / A1 mini.3mf` (from Etsy decimated copy, 4-color duplicate cups dropped, A1 mini yellow → white) | 8 from `Snoopy\Drafts` (hero: pair_hero), 19.3 MB |
+| 2026-11-30 | `NewCupProject\Final\Teams\Cowboys\Star Texas Football Team Cooler Cup X2D.3mf` / `A1 mini.3mf` (from `Drafts\Cowboys\Cowboys_CoolerCup_Painted_x2d_optimized.3mf` / `_a1mini_optimized.3mf`) | 6 ad renders from `Cup\Ad Images\Cowboys\Drafts` (hero: hero_cup_logo) |
+| 2026-11-30 | `NewCupProject\Final\Teams\Cowboys\Star Texas Football Team Cooler Cup - Snap-In Logo X2D.3mf` / `A1 mini.3mf` (from `Drafts\Cowboys\Cowboys_CoolerCup_SnapIn_x2d_optimized.3mf` / `_a1mini_optimized.3mf`) | 6 from `Cowboys\Drafts` (hero: hero_cup) |
 
 Add a row after each release, directly under the last row (a blank line splits the table).
