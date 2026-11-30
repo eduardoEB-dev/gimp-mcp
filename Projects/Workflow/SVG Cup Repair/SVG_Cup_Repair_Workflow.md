@@ -6,7 +6,7 @@
 
 This is its own task, in its own session. You don't need the SVG Cup Append doc, the SVGs or the `.py` sources. Everything you need is below.
 
-**Default: diagnose, plan, stop.** Run the read-only steps 1–4, report, propose a fix, then **stop for review**. Don't edit scripts, SVGs, layer sets or Final files, and don't write a repaired 3MF, unless the user approved that specific fix in this session.
+**Default: diagnose, plan, stop.** **Cup Pipeline autopilot** (`Mode: autopilot` in `PIPELINE.md`, the default): the ASKs here are decided per the pipeline's **Autopilot** section; stop only where it says. Run the read-only steps 1–4, report, propose a fix, then **stop for review**. Don't edit scripts, SVGs, layer sets or Final files, and don't write a repaired 3MF, unless the user approved that specific fix in this session.
 
 **Agent rules (every cup workflow; they apply the same when you get this doc alone, without the Cup Pipeline).**
 - **Never create, edit, move or delete anything in a workflow folder** (`G:\gimp-mcp\Projects\Workflow\`, `G:\Blender\blender-mcp\Projects\Workflows\`). Files you write (spec, description, notes) go in the project or output folder. Log rows go in your report; the user adds them.
