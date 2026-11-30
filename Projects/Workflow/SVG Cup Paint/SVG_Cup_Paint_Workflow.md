@@ -38,7 +38,7 @@ Slots for this cup = SVG colors + 1 for the cup body, or just the SVG colors whe
 | 4 or fewer | X2D or A1 mini |
 | more than 4 | **X2D only** (A1 mini holds 4) |
 
-The script prints `WARNING: … needs N filaments but the 3MF is set to … A1 mini` when the printer is wrong: pass that on to the user. It never recolors a slot something else already uses. If a slot it wants is taken (another object's filament or other paint), it stops with `already used by other parts`.
+The script prints `WARNING: … needs N filaments but the 3MF is set to … A1 mini` when the printer is wrong. **Never ask the user to switch the printer in Bambu Studio**: 3MF Print Optimize (`optimize.py run --printer <P>`) switches it, from any source printer. Just note it in the report (e.g. "still on A1 mini; Optimize converts it to X2D"). Viewing and repainting in Bambu work on either printer. It never recolors a slot something else already uses. If a slot it wants is taken (another object's filament or other paint), it stops with `already used by other parts`.
 
 ## Steps
 
