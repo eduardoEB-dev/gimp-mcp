@@ -1,6 +1,6 @@
 # TryCatch Designs: Ad Render Workflow
 
-**For Claude, Qwen and other agents:** the user will give you this file, a Bambu Studio `.3mf`, an **output path**, and any specifics. Generate the ad renders (with the logo) without being asked. Stop and ask only where a step says **ASK**. Afterwards, the renders usually go into the 3MF through `..\3MF_Release\3MF_Release_Workflow.md`.
+**For Claude, Qwen and other agents:** the user will give you this file, a Bambu Studio `.3mf`, an **output path**, and any specifics. Generate the ad renders (with the logo) without being asked. Stop and ask only where a step says **ASK**. **Cup Pipeline autopilot** (`Mode: autopilot` in `PIPELINE.md`, the default): the ASKs here are decided per the pipeline's **Autopilot** section; stop only where it says. Afterwards, the renders usually go into the 3MF through `..\3MF_Release\3MF_Release_Workflow.md`.
 
 **Agent rules (every cup workflow; they apply the same when you get this doc alone, without the Cup Pipeline).**
 - **Never create, edit, move or delete anything in a workflow folder** (`G:\gimp-mcp\Projects\Workflow\`, `G:\Blender\blender-mcp\Projects\Workflows\`). Files you write (spec, description, notes) go in the project or output folder. Log rows go in your report; the user adds them.
