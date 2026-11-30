@@ -1,6 +1,6 @@
 # TryCatch Designs: SVG Cup Append Workflow (art on the cooler cup and lid)
 
-**For Qwen and other agents:** the user will give you this file (or its folder), an **SVG layer set** and a **cup 3MF**. Add the art to the **cup front** (raised relief) and/or the **lid** (flush inlay), one shell per color, merged into the part the way the Grinch and Snoopy finals were done. Cup only unless the user asks for the lid. The user paints it in Bambu afterwards. Do every step below without being asked. Stop and ask only where a step says **ASK**.
+**For Qwen and other agents:** the user will give you this file (or its folder), an **SVG layer set** and a **cup 3MF**. Add the art to the **cup front** (raised relief) and/or the **lid** (flush inlay), one shell per color, merged into the part the way the Grinch and Snoopy finals were done. Cup only unless the user asks for the lid. The user paints it in Bambu afterwards. Do every step below without being asked. Stop and ask only where a step says **ASK**. **Cup Pipeline autopilot** (`Mode: autopilot` in `PIPELINE.md`, the default): the ASKs here are decided per the pipeline's **Autopilot** section; stop only where it says.
 
 **Never create, edit, move or delete anything in a workflow folder** (`G:\gimp-mcp\Projects\Workflow\` or `G:\Blender\blender-mcp\Projects\Workflows\`), including the scripts and this doc. Only run the scripts. If a script errors or validation fails, report the output and stop; don't patch code to make it pass. Put the Log row for this run in your report instead of writing it here.
 
