@@ -1,6 +1,6 @@
 # TryCatch Designs: SVG Cup Paint Workflow (color the appended art in Bambu)
 
-**For Qwen and other agents:** the user gives you a **cup 3MF** (made by the SVG Cup Append workflow: art on the cup front, the lid, or both) and this folder. Paint each color of the art with its own filament so it matches the SVG, ready to print in Bambu Studio. Do every step below without being asked. Stop and ask only where a step says **ASK**.
+**For Qwen and other agents:** the user gives you a **cup 3MF** (made by the SVG Cup Append workflow: art on the cup front, the lid, or both) and this folder. Paint each color of the art with its own filament so it matches the SVG, ready to print in Bambu Studio. Do every step below without being asked. Stop and ask only where a step says **ASK**. **Cup Pipeline autopilot** (`Mode: autopilot` in `PIPELINE.md`, the default): the ASKs here are decided per the pipeline's **Autopilot** section; stop only where it says.
 
 **Never create, edit, move or delete anything in a workflow folder** (`G:\gimp-mcp\Projects\Workflow\` or `G:\Blender\blender-mcp\Projects\Workflows\`). Only run the scripts. If a script prints `ERROR`, report that line and follow the table below; don't patch code. Don't read the `.py` files: this doc says everything they print.
 
