@@ -26,6 +26,8 @@ ap.add_argument("--next")
 args = ap.parse_args()
 
 P = os.path.abspath(args.project)
+if not os.path.isabs(args.project) or any(s in P.lower().replace("/", "\\") for s in ("\\projects\\workflow\\", "\\projects\\workflows\\")):
+    raise SystemExit(f"ERROR project must be a full path outside the workflow folders, e.g. G:\\gimp-mcp\\Projects\\<Name> (got {args.project} -> {P})")
 DIRS = ["Images", "Scripts", "Drafts", "Final"]
 
 if args.next:

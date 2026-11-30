@@ -2,6 +2,12 @@
 
 The user may give you this workflow folder and a project or `Images/` folder. Resolve the paths from the current workspace and inspect the artwork in `Images/` or the source file the user names. The goal is **one aligned SVG per print color**, suitable for adding the design to a 3D model such as the front of a cup. For cup placement and 3MF output, use the [SVG Cup Append workflow](../SVG%20Cup%20Append/SVG_Cup_Append_Workflow.md) when requested. In a planning pass, inspect the sources and propose a sample without writing files.
 
+**Agent rules (every cup workflow; they apply the same when you get this doc alone, without the Cup Pipeline).**
+- **Never create, edit, move or delete anything in a workflow folder** (`G:\gimp-mcp\Projects\Workflow\`, `G:\Blender\blender-mcp\Projects\Workflows\`). Files you write (spec, description, notes) go in the project or output folder. Log rows go in your report; the user adds them.
+- **Only run this doc's tools**, as `python -I <tool>.py` shell commands. Never write your own scripts, never read a tool's `.py` to debug it, never hand-make or hand-edit SVGs, masks, `layers.json` or 3MFs. Wrong output → look the symptom up in this doc and change the flags. After **2 failed tries**, stop and **ASK** (show the command, its output and the check image).
+- **No MCP.** Never Blender MCP, GIMP MCP or a JavaScript `execute` tool; tools that need Blender start it headless. "Not connected" is not a blocker: run the shell command.
+- **Folders.** Cup 3MFs (Final, Repaired, Painted, optimized, snap-in) and work folders live in `G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\` (`work\` latest, `old\` older). Only 3MF Release writes `NewCupProject\Final\<Group>\<Name>\`.
+
 ## Rule: flat basics only (always)
 
 Give each intentional design region one flat base color. Use the region's boundary and role in the artwork to decide what belongs together.
@@ -30,6 +36,22 @@ The tools are beside this file in `Projects\Workflow\SVG Creation\`. Run them wi
 | `check_layers.py` | Renders a layer set and reports parts too thin to print, tiny islands, overlaps and slivers. Writes `_check.png` |
 | `layers_common.py` | Shared code: color names, tracing, writing the layer set. `MAX_COLORS = 9` is the default SVG layer-set limit |
 | `examples/` | `lettering_from_logo_peanuts.py` (font copied from a logo image), `hand_tuned_layers_snoopy.py` (the original Snoopy script) |
+
+## Agent rules (Qwen and other agents)
+
+- **Only the tools above make SVGs.** Never hand-draw or hand-edit a path, never write a tracing, masking, rescaling or polygon script, and never hand-write a `layers.json`. If the result is wrong, change the **flags** (see **Fixing problems**) and rebuild into a new `Drafts\<Name>_vN`.
+- **A color shows in `--suggest` but its layer is missing from the build:** it's almost always a **separate piece** (e.g. a second horn split from the first by a white gap). The default keeps only the biggest piece. Fix: `--keep all --min-blob 400`. Don't blame the color scoring.
+- **`--suggest` says `subject: N px of N px` with `--bg alpha`:** the PNG has no real transparency (a white background is baked in). Use `--bg color` instead.
+- **White parts in the art (a star, a keyline, text): keep White as its own layer**, even when the cup body is white. Then the part can be painted any color later, e.g. on a colored body. Never turn white parts into holes unless the user asks.
+- **Thin white edge outlines** (`check_layers` flags White with a high `thin<0.4mm` % and many parts): these are anti-aliased edge pixels between the art and the white background that got labeled White. They are not real art. Fix in this order, one rebuild each:
+  1. Map the edge-blend tones that `image_to_layers` printed under `White <- image colors` to the color they border, e.g. `--map "#D89EA8=Red,#A6B4B9=Navy"` (pinkish = Red, greyish-blue = Navy).
+  2. Raise `--bg-tol` so more near-white edge pixels count as background.
+  Pass = White shows only the intended parts (e.g. 1 part for one star) and thin% is low.
+- **After 2 failed rebuilds:** stop and **ASK**. Show the `--suggest` output, the command and `_check.png`.
+- **`<project>` is always a full absolute path** (e.g. `G:\gimp-mcp\Projects\Texans`), never a bare name: a bare name lands in the workflow folder (`new_project.py` refuses it).
+- **One layer set per artwork.** Cup art and lid art are separate sets (`--next <Name>`, `--next <Name>Lid`), finalized to `<project>\Final\<Name>\` and `<project>\Final\<Name>Lid\`, never one inside the other.
+- **Approve from `_check.png`** (look at it, show it to the user). Never try to render the SVGs yourself.
+- **Gate per set before finalizing:** its `layers.json` `source` is that set's image (cup art vs lid art), and its colors match the approved palette for that art.
 
 ## Project folder (created automatically)
 
@@ -117,7 +139,8 @@ Use this preset when the prompt or the project's `PROJECT.md` specifies the stan
 | A prop touching the subject should go | `--erase "x0,y0,x1,y1;..."` (source pixels), or `--box` to keep only one area |
 | Background trapped inside the subject (e.g. gap between hat pompom and brim) stays filled white | `--cut-hole "x,y"` (source px seed inside the gap). Near-white px connected to it become transparent. `--erase` can't do this: hole filling refills enclosed areas |
 | Lettering on white: letter counters (inside e, a, loops) filled with a color | `--cut-white 30` cuts every enclosed near-white region ≥ N source px |
-| Several separate pieces wanted (e.g. a word plus a character) | `--keep all --min-blob 400` |
+| Several separate pieces wanted (e.g. a word plus a character), or a `--suggest` color missing from the build | `--keep all --min-blob 400` |
+| Thin white edge outlines around the art (White: many parts, high thin %) | `--map` the edge-blend tones to their neighbor color, then raise `--bg-tol` (see **Agent rules**). Keep White as a layer |
 | A color grabs the wrong pixels | Add a hint: `--map "#B0D122=Green"` (image color → layer), or lower `--sigma` |
 | An intentional marking is missing, or a solid detail is mottled | Sample solid source pixels for the feature and map them to its approved layer. Use a region-aware label map if shared source tones belong to different features. If cleanup erodes a small detail, reduce it or protect its layer with `--flat-skip` or `--island-skip` as applicable, then check the preview at print size |
 | Lines too thin to print (checker: thin > 3%) | Print bigger, or `--grow "Black=1.5"` |
