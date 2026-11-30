@@ -6,6 +6,10 @@
 
 **Agent rules.** Only run the commands this doc names. Don't write helper scripts (not in Temp either), don't use heredocs or `python -c`, and don't edit the user's SVGs or hand-write a `layers.json`. If a command is blocked by a permission rule or crashes with a traceback, report the last lines and stop. Don't work around it. **Never change an input file** (SVG, `layers.json`, src 3MF). If a step must change one, write the result as a new file next to it (`<name>_fixed.<ext>`) and leave the original untouched. **Copying out of a workflow folder:** only with `python -I G:/gimp-mcp/Scripts/wf_fetch.py --why "<reason>" "<dest>" "<file>" ...`, and always tell the user which files you're copying and why, then report the `COPY ... WHY:` and `OK` lines. Keep the reason short and leave out the words *copy, move, del, ren* (e.g. "model", "current"): with "Workflow" in the same command they trip a deny rule.
 
+**No MCP / 2 tries.** Never use Blender MCP or GIMP MCP; `cup_append.py` starts Blender headless. Wrong output → change flags per **Fixing problems**; after **2 failed tries** stop and **ASK** (command, output, preview).
+
+**Folders (Drafts until release).** Every cup 3MF (Final, Repaired, Painted, optimized, snap-in) goes in `G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\`. Only the **3MF Release** output (optimized + thumbnails) goes in `NewCupProject\Final\<Group>\<Name>\` (Group = `Teams` or `Characters`). `Final\` root holds only `Cooler Cup Base - Final.3mf`.
+
 ## Tools
 
 Run `python -I cup_append.py` directly from the shell. The script launches Blender headlessly. Blender MCP is optional, so continue with the shell command if the add-on is unavailable.
@@ -18,16 +22,20 @@ Everything is in `G:\gimp-mcp\Projects\Workflow\SVG Cup Append\`. Run with `pyth
 | `validate_3mf.py` | Checks the stored 3MF meshes directly using Python and NumPy. Use it again on any later Bambu save |
 | `cup_decal_blender.py` | Blender half for the cup (called by `cup_append.py`, not run by hand): wrap + extrude, STLs, previews |
 | `lid_inlay_blender.py` | Blender half for the lid (called by `cup_append.py`): flush inlay pocketed into the lid, STLs, preview |
+| `cup_insert.py` | **Snap-in logo** (always, after paint): turns a relief cup 3MF into a bare cup with a locator pocket + the logo printed flat on its own plate |
+| `cup_pocket_blender.py` | Blender half of `cup_insert.py` (not run by hand): pocket cut, wall check, previews |
 
 ```
 python -I cup_append.py "<layer set>" "<src.3mf>" "<out.3mf>" [--target cup|lid|both] [options]
 ```
 
+Everything before the 3MF Release workflow is a draft: out = `Drafts\<Name>\...`, never `Final\`.
+
 ## Inputs from the user
 
 1. **Layer set**: a folder from the SVG Creation workflow (`G:\gimp-mcp\Projects\Workflow\SVG Creation\`) holding `<Name>_<Color>.svg` + `layers.json`. Prefer `<project>\Final\<Name>\`; a `Drafts\<Name>_vN\` is fine if the user points at it. No layer set yet → make one first with the SVG Creation workflow. **A folder with a loose SVG but no `layers.json` is not a layer set: ASK** the user before making one. Single-color traced SVGs (potrace: relative `c`/`z` commands, `<g transform="translate() scale()">`) load fine as-is (fixed 2026-11-27), so never convert or rewrite them.
 2. **Cup 3MF**: normally `G:\Blender\blender-mcp\Projects\NewCupProject\Final\Cooler Cup Base - Final.3mf` (plain cup, all plates and settings). If the user names a copy of the base (e.g. `<Name> Cooler Cup - Final.3mf`) that is byte-identical to it, use the base as src and the copy as out.
-3. **Output**: default `G:\Blender\blender-mcp\Projects\NewCupProject\Final\<Name> Cooler Cup - Final.3mf`. If the user names a cup's own 3MF (e.g. `NewCupProject\<Name>\<Name> Cup.3mf`, plain cup), overwrite it in place: src = out + `--force`, no backup (user, 2026-11-09). Otherwise don't overwrite the base. If the user gives a folder (e.g. `NewCupProject\<Name>\`), lay it out flat like `GrinchCup`: `<Name> Cup.3mf`, `<Name> Cup - <Art>_<Color>.stl`, `preview.png` + `preview angle.png` at the top, `work\` for the rest. The script doesn't do this, so move and rename the files after the write.
+3. **Output**: default `G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\<Name> Cooler Cup - Final.3mf` (make the folder if missing). If the user names a cup's own 3MF (e.g. `NewCupProject\<Name>\<Name> Cup.3mf`, plain cup), overwrite it in place: src = out + `--force`, no backup (user, 2026-11-09). Otherwise don't overwrite the base. If the user gives a folder (e.g. `NewCupProject\<Name>\`), lay it out flat like `Drafts\Grinch\work`: `<Name> Cup.3mf`, `<Name> Cup - <Art>_<Color>.stl`, `preview.png` + `preview angle.png` at the top, `work\` for the rest. The script doesn't do this, so move and rename the files after the write.
 
 ## What it does (cup, `--target cup`, default)
 
@@ -52,9 +60,26 @@ The lid prints **face-down** on the bed, so the art is **inlaid flush**, not rai
   - `--lid-height-mm` fixes the size (stops if it doesn't fit); `--lid-shift "right,up"` nudges (mm, hole = up).
 - **Guard.** Stops if the lid face is already made of several shells (has inlay). `--force` overrides.
 
+## Snap-in logo (`cup_insert.py`, always: every cup also ships with a snap-in logo)
+
+The logo prints **flat on its own plate** (paint kept) and presses into a shallow pocket on the bare cup. Seated, it stands as high as the relief did. Input = a cup 3MF **with the relief, painted**: the `- Painted.3mf` (after SVG Cup Paint), never the unpainted Final or the plain base. The insert keeps the relief's paint; an unpainted src stops with `relief has no paint` (`--allow-unpainted` only if the user wants a one-color logo). Then run 3MF Print Optimize per printer on the Snap-In 3MF (the new logo plate needs it), then 3MF Release. Body paint (side stripes, colored ribs) is copied onto the pocketed cup (`body paint: kept on N of M cup tris`). Zero-area slivers left by old Bambu saves are welded away (`repaired N zero-area sliver(s)`): normal.
+
+```
+python -I cup_insert.py "<relief cup.3mf>" "<out.3mf>" --name "<Name>" --work "G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\work\Insert" [--dry-run] [--force]
+```
+
+- **Out** default: next to the src, `<src name without - Final / - Painted> - Snap-In Logo.3mf` (e.g. `Texans Cooler Cup - Snap-In Logo.3mf`). Never overwrite the src.
+- **Dry run first.** Read the lines `paint <n>: insert ... thick`, `insert: W x L mm`, `pocket: ...`, `wall under pocket min ...`. Look at `<work>\Images\preview_fit.png` (logo seated on the cup), `preview.png` (bare cup: pocket outline only), `preview_insert.png` (flat logo). Then run without `--dry-run`.
+- **Cup color: the bare (pocketed) cup is always White `#FFFFFF`**, like every cup body. It uses slot 1 of the Painted src, so before running check that the Painted file's slot 1 is `#FFFFFF`. If it isn't, stop: the paint step was run without `--body "#FFFFFF"`, so redo paint first. Never pass `--cup-extruder` unless the user asks for a colored cup.
+- **Names:** the logo plate is `Snap-In Logo`, the object `Logo Insert` (generic, no character/team names; a second run on the same file adds `2`). `--name` only names the work files.
+- **Gate:** `3MF validation PASS` and `wrote <path>`. `pocket rim: dropped N doubled sliver pair(s)` is a normal note, not an error.
+- **Options:** `--pocket-clear 0.15` (gap per side, mm), `--min-thick 0.8`, `--min-wall 1.2`, `--keep-cups N` (keep the first N cup objects, drop extra colorways), `--cup-extruder N` (filament slot for the bare cup), `--object cup`.
+- **Errors:** `relief has no paint` → use the `- Painted.3mf` it names. `cup has no relief shells` → src is the plain cup, use the relief 3MF. `front wall is not a clean cylinder` / `relief shells are not on the cup front` / `wall under pocket ... <` / `staged 3MF did not pass validation` → stop and report the lines.
+- **Report:** out path, validation line, insert size + thickness per paint, pocket size, wall under pocket, plate number/name, the 3 previews.
+
 ## Shared
 
-- **Work folder** (default `G:\Blender\blender-mcp\Projects\NewCupProject\<Name>Cup\`, `--work` to change):
+- **Work folder** (default `G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\work\`, `--work` to change). Older work versions go in `Drafts\<Name>\old\<folder>\`; `work\` is always the latest:
   - `STL\<Name> - <Color>.stl` per color + `<Name> - Logo.stl` (all colors), in 3MF local coords: for users who want separate parts instead of painting
   - `Images\preview.png` (front, ortho) + `preview_angle.png`; lid: `preview_lid.png` (face from outside, hole up)
   - `STL\<Name> Lid - <Color>.stl` + `<Name> Lid.stl` (lid with inlay joined)
@@ -64,12 +89,15 @@ The lid prints **face-down** on the bed, so the art is **inlaid flush**, not rai
 
 1. **Check the inputs.** Read `layers.json` (name, colors, size). Look at the layer set's `_check.png`. Confirm the src 3MF is the plain base (or identical to it: `cmp`).
 2. **Target.** Cup only, unless the user asks for the lid (`--target lid` / `both`). `--target both` puts the same layer set on both. Different art on cup and lid = **one final file, two runs**: cup run with out = `<cup work>\Work\cup_only.3mf`, then `--target lid` with src = that file and out = the Final path. Never make a separate cap 3MF.
+   - **Lid run src MUST be `<cup work>\Work\cup_only.3mf`**, never the base or a copy of it (else the cup art is lost). Pass `--work "<cup work>\Lid"`, or the lid work lands in a stray `Drafts\<Name>Lid\`.
+   - **`through`** only on the user's explicit OK that the hole may sit inside the art (e.g. "between the horns"). Still **ASK** with the lid dry-run preview: the hole must land in the gap they named, not cut a feature.
+   - **Redoing a cup:** first move the old `Drafts\<Name>\work\` and old cup 3MFs to `Drafts\<Name>\old\vN\` (delete nothing): paint searches `work\` first and would match stale art. Never write to `NewCupProject\Work\`.
    - **"Like on <reference>.3mf":** the reference only guides which `lid options` row to pick (size, below/miss/gap). To find the lid in it: `Metadata/model_settings.config` object named `Cap*` → its id → that id's `p:path` in `3D/3dmodel.model`. The object ids are not the `object_N.model` numbers. The tool's inlay depth is always 0.6 mm, even if the reference is deeper. For the lid, keep the default `--lid-place best` unless they ask otherwise; `through` only if they say the hole can go through the art.
 3. **Pick the outline color.** The color that separates the others (black linework, a white keyline). If it isn't obvious, **ASK**.
 4. **Dry run.** For a lid: after a `best` dry run, **ASK** the user which option to use. Show them the `lid options` list (top 5 that fit, sizes and flags), the preview (`preview_lid.png`, biggest option), and a suggestion (e.g. biggest, or `below --lid-rotate 0` if they want it centered and upright). Then dry-run their choice with its `--lid-place` and `--lid-rotate`, show that preview, and write only after they agree.
    Cup: `python -I cup_append.py "<layers>" "<src>" "<out>" --dry-run`. Read the printed size and z range, then **look at the previews** (in *this* run's `<work>\Images\`): cup art on the smooth front with a visible gap to the ribs on both sides, clear of the spigot recess and rim. Art touching or covering the ribs is wrong: stop and **ASK**, never write it; lid art reading upright with the hole on top, clear of the hole (unless `through`); colors right, nothing missing.
 5. **Adjust** with `--height-mm`, `--width-mm`, `--align`, `--z-shift`, `--u-shift`, `--heights`, `--lid-place`, `--lid-height-mm`, `--lid-shift`, and dry-run again. If the user gave no size, use the layer-set size (the script caps it at 60 mm wide) and say so.
-6. **Write and validate.** Run the same command without `--dry-run` (use `--force` for an authorized replacement). The command checks the staged 3MF before publishing it. Require both `3MF validation PASS` and `wrote <path>`. On failure, read the model member and defect counts above the verdict. The command exits nonzero and preserves any existing destination, including in-place runs. Report the validator lines and stop. `--force` does **not** skip validation. Next: the user starts the **SVG Cup Repair** workflow (`..\SVG Cup Repair\SVG_Cup_Repair_Workflow.md`) with this run's work folder. Don't diagnose or guess causes here.
+6. **Write and validate.** Run the same command without `--dry-run` (use `--force` for an authorized replacement). The command checks the staged 3MF before publishing it. Require both `3MF validation PASS` and `wrote <path>`. **Cup + lid gate (cup art kept):** run `validate_3mf.py` on the base, `cup_only.3mf` and the Final: the cup object's (`object_21`) `triangles=` must be **higher** than the base's and equal in `cup_only` and the Final (equal to the base = cup art lost: redo the lid run from `cup_only.3mf`). **STL gate:** `<work>\STL\` has one `<Name> - <Color>.stl` per cup color and one `<Name> Lid - <Color>.stl` per lid color. On failure, read the model member and defect counts above the verdict. The command exits nonzero and preserves any existing destination, including in-place runs. Report the validator lines and stop. `--force` does **not** skip validation. Next: the user starts the **SVG Cup Repair** workflow (`..\SVG Cup Repair\SVG_Cup_Repair_Workflow.md`) with this run's work folder. Don't diagnose or guess causes here.
 7. **Report back.** Include the validated output path, validation verdict, and previews. For a cup, include art size, position in mm from the cup bottom, heights per color, and the `relief r` line. For a lid, include mode, size, and position. Plate thumbnails still show the plain cup until the file is re-saved in Bambu.
 8. **Verify in Bambu Studio.** Open the export and check the cup or lid for geometry warnings. Run `python -I validate_3mf.py "<file.3mf>"` on the actual file after painting or re-saving, since Bambu can weld touching color shells during save. Record which file was checked. If Bambu Studio or the painted file is unavailable, report that check as pending.
 9. **Log row.** Write the row for the Log table below in your report (same columns). Don't edit this file; the user adds it.
@@ -131,6 +159,7 @@ The lid prints **face-down** on the bed, so the art is **inlaid flush**, not rai
 | 2026-11-26 | `Projects\Capibara\Final` | `NewCupProject\Final\Capibara Cooler Cup - Final.3mf` | 60.74×70.0 mm, centered (37.87–107.87 mm from bottom), Brown2 0.8 / Tan, Belly, Brown, Skin 0.6, nonmanifold 0. Made before the 60 mm cap; today it would be scaled to 60 mm |
 | 2026-11-26 | `Projects\Spurs\Final\Spurs_BW` | `NewCupProject\Final\Spurs BW Cooler Cup - Final.3mf` | 60.0×32.13 mm, centered (56.81–88.94 mm from bottom), White 0.8 / Black 0.6, nonmanifold 0, previews `NewCupProject\Spurs_BWCup\Images` (front + angle) |
 | 2026-11-26 | `Projects\Spurs\Final\Spurs` (Spurs_v3, 6 colors) | `NewCupProject\Final\Spurs Color Cooler Cup - Final.3mf` + `- Repaired.3mf` (use Repaired) | 60.0×30.43 mm, centered (57.66–88.09 mm from bottom), White 0.8 / Teal, Pink, Orange, Black, Grey 0.6, relief r 41.71–42.71. Default cleanup dropped spur rowel, pink counters, thin black edges, grey shaft → rerun with `--clean-px 0.5 --min-area-px 10` (all restored; only ~1 px grey hairlines on letter edges lost). Final had 55 welded 4-face seam edges → `split_nm.py` (pattern `Spurs_v3 - *.stl`, offset 0) → Repaired: 0 bad edges, 0 flipped, 0 neg-vol. Bambu GUI check pending. Previews `NewCupProject\Spurs_v3Cup\Images` |
+| 2026-11-29 | `Projects\Texans\Final\Texans` + `TexansLid` (Navy, Red, White) | `NewCupProject\Drafts\Texans\Texans Cooler Cup - Final.3mf` (cup work `Drafts\Texans\work\Work\cup_only.3mf`) | Cup 44.9×34.5 mm, 44.1–51.2 mm from bottom; lid inlay 70.34×70.30 mm `--lid-place through`, 12.32 mm hole between horns. 6 meshes, 106352 tris, nonmanifold 0. Run by Qwen (Cup Pipeline) |
 
 | 2026-11-26 | `Projects\Spurs\Final\SpursV2` | `Projects\Spurs\Final\Spurs V2 Cooler Cup - Final.3mf` | 56.49×70.00 mm, centered (37.87–107.87 mm from bottom), Black 0.8 / White 0.6, relief radii 41.710–42.710 mm. Split welded color-seam vertices in the exported cup. Verified zero non-manifold edges, same-direction duplicate edges, and negative-volume components in the repaired 3MF. Visual Bambu Studio check pending. |
 | 2026-11-27 | `Projects\Spurs\Drafts\Spurs_v4` (6 colors) | `NewCupProject\Final\Spurs Color Cooler Cup - Final.3mf` (old v3 Final + Repaired deleted first) | 60.00×30.30 mm, 57.72–88.02 mm from bottom, White 0.8 / Teal, Pink, Orange, Black, Grey 0.6, relief r 41.710–42.710, nonmanifold 0 per decal. `--outline White` (white keylines in v4), `--clean-px 0.5 --min-area-px 10` (v3 lesson). 60.0 mm is exactly the grip limit (allowed). Previews `NewCupProject\Spurs_v4Cup\Images`. Post-Bambu: expect welded seam edges → re-check + `split_nm.py` if needed |

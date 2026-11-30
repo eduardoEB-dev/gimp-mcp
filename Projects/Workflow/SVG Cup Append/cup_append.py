@@ -58,7 +58,7 @@ ap.add_argument("--lid-rotate", type=float, help="lid: turn the art this many de
 ap.add_argument("--lid-shift", default="0,0", help='lid: nudge "right,up" mm (hole = up)')
 ap.add_argument("--object", default="cup", help="name (substring) of the cup object in the 3MF")
 ap.add_argument("--lid-object", default="cap", help="name (substring) or object id of the lid in the 3MF")
-ap.add_argument("--work", help=r"work folder (default: G:\Blender\blender-mcp\Projects\NewCupProject\<Name>Cup)")
+ap.add_argument("--work", help=r"work folder (default: G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\work)")
 ap.add_argument("--blender", help="blender.exe (default: newest under Program Files\\Blender Foundation)")
 ap.add_argument("--dry-run", action="store_true", help="layout + previews only, no 3MF written")
 ap.add_argument("--force", action="store_true", help="allow overwriting out, or adding to a cup/lid that already has art")
@@ -77,7 +77,7 @@ if OUTLINE and OUTLINE not in COLORS: die(f"--outline {OUTLINE} not in layers {C
 H = {c: (0.8 if c == OUTLINE else 0.6) for c in COLORS}
 for kv in filter(None, a.heights.split(",")):
     k, v = kv.split("="); H[k.strip()] = float(v)
-WORK = a.work or rf"G:\Blender\blender-mcp\Projects\NewCupProject\{NAME}Cup"
+WORK = a.work or rf"G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\{NAME}\work"
 if os.path.abspath(a.out) == os.path.abspath(a.src) and not a.force and not a.dry_run:
     die("out == src: pass --force to overwrite the src in place")
 if os.path.exists(a.out) and not a.force and not a.dry_run: die(f"{a.out} exists (--force to overwrite)")
@@ -353,7 +353,8 @@ for oid, n in faces.items():
 edits["Metadata/model_settings.config"] = cfg
 os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
 # Stage beside the destination so publication is atomic, including in-place runs.
-with NamedTemporaryFile(dir=os.path.dirname(os.path.abspath(a.out)), suffix=".3mf", delete=False) as staged:
+os.makedirs(os.path.join(WORK, "Work"), exist_ok=True)
+with NamedTemporaryFile(dir=os.path.join(WORK, "Work"), suffix=".3mf", delete=False) as staged:   # cancelled runs leave junk in work
     tmp = staged.name
 try:
     with zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zo:
@@ -364,7 +365,7 @@ try:
     result = subprocess.run([sys.executable, "-I", os.path.join(HERE, "validate_3mf.py"), tmp])
     if result.returncode:
         die("staged 3MF did not pass validation. Destination kept as-is. Check the meshes listed above.")
-    os.replace(tmp, a.out)
+    import shutil; shutil.move(tmp, a.out)                 # work may be on another drive
 finally:
     if os.path.exists(tmp):
         os.unlink(tmp)
