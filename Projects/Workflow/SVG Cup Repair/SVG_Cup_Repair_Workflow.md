@@ -8,6 +8,12 @@ This is its own task, in its own session. You don't need the SVG Cup Append doc,
 
 **Default: diagnose, plan, stop.** Run the read-only steps 1–4, report, propose a fix, then **stop for review**. Don't edit scripts, SVGs, layer sets or Final files, and don't write a repaired 3MF, unless the user approved that specific fix in this session.
 
+**Agent rules (every cup workflow; they apply the same when you get this doc alone, without the Cup Pipeline).**
+- **Never create, edit, move or delete anything in a workflow folder** (`G:\gimp-mcp\Projects\Workflow\`, `G:\Blender\blender-mcp\Projects\Workflows\`). Files you write (spec, description, notes) go in the project or output folder. Log rows go in your report; the user adds them.
+- **Only run this doc's tools**, as `python -I <tool>.py` shell commands. Never write your own scripts, never read a tool's `.py` to debug it, never hand-make or hand-edit SVGs, masks, `layers.json` or 3MFs. Wrong output → look the symptom up in this doc and change the flags. After **2 failed tries**, stop and **ASK** (show the command, its output and the check image).
+- **No MCP.** Never Blender MCP, GIMP MCP or a JavaScript `execute` tool; tools that need Blender start it headless. "Not connected" is not a blocker: run the shell command.
+- **Folders.** Cup 3MFs (Final, Repaired, Painted, optimized, snap-in) and work folders live in `G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\` (`work\` latest, `old\` older). Only 3MF Release writes `NewCupProject\Final\<Group>\<Name>\`.
+
 ## Inputs from the user
 
 One of:
@@ -48,7 +54,7 @@ Run from this folder (`G:\gimp-mcp\Projects\Workflow\SVG Cup Repair\`) with `pyt
 3. **Find the matching append run** (needed for rebuilds):
    - The file's row in the **Log** table at the end of `G:\gimp-mcp\Projects\Workflow\SVG Cup Append\SVG_Cup_Append_Workflow.md` (layer set, options, work folder).
    - Else **ASK** the user.
-   - Work folders are normally `G:\Blender\blender-mcp\Projects\NewCupProject\<Name>Cup\`. Colors: only if the report needs them, match each bad shell's bbox to the per-color STLs in that folder's `STL\`.
+   - Work folders are normally `G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\work\` (older: `Drafts\<Name>\old\`). Colors: only if the report needs them, match each bad shell's bbox to the per-color STLs in that folder's `STL\`.
 4. **Pick the case** from the table, report, propose, **stop**.
 
 | # | Validator | Diagnose | Bambu shows | Meaning | Propose |
@@ -99,7 +105,7 @@ Rerun the original append (options from the Log row) with the clean base as src,
 ### C2. Welded seams, painted → seam split
 
 - Split welded seam vertices so each color shell gets its own vertices again. Map triangles back to color shells using the matching run's `*_cup_mesh.json` (exact positions + winding).
-- Reference: `G:\Blender\blender-mcp\Projects\NewCupProject\Happy Blue Creature\work\split_nm.py` (glob/offset are job-specific; used for Spurs v3 and Spurs V2).
+- Reference: `G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\Stitch\work\work\split_nm.py` (glob/offset are job-specific; used for Spurs v3 and Spurs V2).
 - Keep triangle order, winding and paint attributes. Add only new vertices and change only indices.
 - An ambiguous match, poor coverage or any new defect means: discard the candidate, report, and **ASK** whether a rebuild + repaint is OK. Don't guess face pairs edge by edge along chained seams.
 
