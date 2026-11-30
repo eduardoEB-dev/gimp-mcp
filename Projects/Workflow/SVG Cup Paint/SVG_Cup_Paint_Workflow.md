@@ -54,7 +54,7 @@ The script prints `WARNING: … needs N filaments but the 3MF is set to … A1 m
 | `… exists (--force to overwrite)` | **ASK** before replacing it |
 
 3. **Check.** `python -I "..\SVG Cup Append\validate_3mf.py" "<painted.3mf>"`. Expect one line per mesh, then `3MF validation PASS: N mesh(es)` (exit 0; don't run extra commands to check the exit code) (painting doesn't change geometry; a FAIL means the input already had it, so report it).
-4. **Report back:** painted file path, the color → slot lines, any WARNING, validator verdict. Tell the user to open it in Bambu Studio and map each filament slot to the spool loaded in the AMS. This is a reminder in the report, **not a stop**: don't wait for the user to confirm it. In the Cup Pipeline, go straight on to the next step.
+4. **Report back:** painted file path, the color → slot lines, any WARNING, validator verdict. Tell the user to open it in Bambu Studio and map each filament slot to the spool loaded in the AMS. The AMS mapping is only a reminder, not a question. **Then STOP for approval:** **ASK** the user to open the Painted 3MF in Bambu Studio and check the paint (each art color right, nothing missing, no bleed onto the cup body). Wait for their OK. In the Cup Pipeline too: don't go on to the snap-in logo (5b) until the user approves.
 
 ## Options
 
