@@ -1,0 +1,179 @@
+# TryCatch Designs: Cup Pipeline (art image → Etsy-ready 3MF)
+
+**For Qwen and other agents.** This is the bridge that runs the cup workflows **one after the other**, carrying each step's output into the next. It doesn't replace them: for each step, read **only** that step's workflow doc and follow it. This doc says what goes in, what must come out, and the gate to pass before moving on. **Each workflow doc carries its own rules** (Agent rules, folders, gates), so a workflow given alone runs the same way; the step notes below add only the state-file wiring and repeat key gates.
+
+**Never create, edit, move or delete anything in a workflow folder** (`G:\gimp-mcp\Projects\Workflow\`, `G:\Blender\blender-mcp\Projects\Workflows\`). Files you write (state file, spec JSON, description HTML) go in the **project folder**.
+
+**Only run the workflows' tools.** Never write your own scripts, never read a tool's `.py` to debug it, and never hand-make or hand-edit SVGs, masks, polygons, `layers.json` or 3MFs. When a tool's output is wrong:
+1. Look the symptom up in that workflow's **Fixing problems** / **Agent rules** and change the flags.
+2. Rebuild into a new version folder.
+3. After **2 failed tries**, stop and **ASK**. Show the command, its output and the check image.
+
+A missing color or a broken layer is a flags problem, not a code problem.
+
+**No MCP.** Every step is a `python -I <tool>.py` shell command. Tools that need Blender start it headless themselves. Never use Blender MCP or GIMP MCP (`execute_blender_code`, `get_addon_status`, GIMP tools), and never wait for or ask about an MCP connection. "Not connected" is not a blocker: run the shell command.
+- Run commands **only with the shell tool** (bash/PowerShell). Never through MCP tools (e.g. `gimp.exec_python` + `subprocess`, `execute_blender_code`) and never through a JavaScript `execute`/Code Mode tool.
+- **No shell tool in this session?** Don't hunt for one or work around it. Write `Status: waiting for user (no shell tool)` in `PIPELINE.md` and tell the user: "Start a new OpenCode chat in the **Build** agent and say: continue from PIPELINE.md". Then stop.
+
+**Folders (Drafts until release).** Every cup 3MF (Final, Repaired, Painted, optimized, snap-in) goes in `G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\`. Work folders: `Drafts\<Name>\work\` (latest), `Drafts\<Name>\old\` (older). Only the **3MF Release** output (optimized + thumbnails) goes in `NewCupProject\Final\<Group>\<Name>\` (Group = `Teams` or `Characters`). `Final\` root holds only `Cooler Cup Base - Final.3mf`.
+
+## The state file: `<project>\PIPELINE.md`
+
+All data that passes between steps lives here. **Read it first, every session.** After each step, fill in its outputs, set **Step** and **Next**, and save. After a compaction or a new session, read it and continue from **Next**. Don't re-read workflow docs of finished steps.
+
+**Rules for this file:**
+- Copy the template below **exactly**: same headings, same lines. No own tables or sections.
+- **Every path is a full absolute path** (starts with a drive letter). Never `Drafts\...` or `Work\...` alone: the project folder (`G:\gimp-mcp\...`) and the cup folder (`G:\Blender\...`) are on different roots.
+- Fill an Outputs line **only** with a file you saw the tool write (`wrote <path>`) **and** that exists. Before saying a folder or file is missing, check its full path from **Paths**.
+- Name only tools from the workflow docs. Never invent a tool name.
+- **Track everything here, at once.** Your chat memory gets lost (compaction, new session, other agent). The moment you learn or settle something, write it to this file **before** doing the next action:
+  - every user answer, approval and correction → **Decisions** (quote the user's words, with the date)
+  - every file a tool wrote → **Outputs** (full path)
+  - every command you ran, with its gate line → **Log**
+  - Old results that are now invalid: mark the line `VOID (<date>, <reason>)` and keep it. Never delete history.
+- **If an edit to this file fails twice,** re-write the whole file (read it, then write it back in full). Don't keep retrying the same edit.
+- **When resuming,** trust this file over your memory. If the file and your memory disagree, re-check on disk and fix the file.
+
+```markdown
+# PIPELINE: <Name>   (started <date>)
+Step: <n. name>   Status: <running | waiting for user | done>
+Next: <exact next action or command, full paths>
+
+## Paths (fixed)
+Project:   G:\gimp-mcp\Projects\<...>\<Name>
+Cup drafts: G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\
+Cup work:   G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\work\
+Release:    G:\Blender\blender-mcp\Projects\NewCupProject\Final\<Group>\<Name>\
+Cup layer set: <Project>\Final\<Name>\      Lid layer set: <Project>\Final\<Name>Lid\
+
+## Inputs
+Project: <project folder>          Name: <Name (internal, may be a brand)>
+Cup art: <image/svg path>          Lid art: <image/svg path | none>
+Lid hole rule: <"hole may go through the art (user: ...)" | "keep hole clear">
+Colors (user): <e.g. White, Navy, Red>   Body: #FFFFFF (always White unless the user says otherwise)
+Printers: <X2D | A1mini | both>    Title: <generic title, no brand names>
+Group: <Teams | Characters>
+Background: <theme from Renders → Backgrounds>   Render out: <G:\gimp-mcp\Projects\Cup\Ad Images\<Name>\>
+
+## Outputs (fill as you go)
+1 Cup layer set:  
+1 Lid layer set:  
+2 Cup work:        Lid work:  
+2 Final 3MF:  
+3 Repaired 3MF:   (only if step 3 ran)
+4 Paint 3MF in:   (Final, or Repaired)
+5 Painted 3MF:  
+5b Snap-In 3MF:  
+6 Optimized:      X2D:            A1mini:  
+6 Snap-In opt:    X2D:            A1mini:  
+7 Hero:           Drafts:  
+8 Release:        X2D:            A1mini:  
+8 Snap-In rel:    X2D:            A1mini:  
+
+## Decisions (user answers, approvals, corrections: never ask these again)
+<date> <step> "<user's words>" → <what it means for the run>
+
+## Log
+<date> <step> <command (full paths)> → <gate line / result>
+```
+
+## Step 0: start (no state file yet)
+
+The user may give only this doc's folder plus images (attached or as paths) or a project folder. Then:
+1. **Find the state file.** Is there a `PIPELINE.md` in the project folder the user named, or in the folder holding the images (or its parent, when the images sit in `Images\`)? If yes, read it and continue from **Next**. If no, set it up as below.
+2. **Collect the inputs from the prompt.**
+   - Project folder: the one the user named, else the parent of `Images\`.
+   - Name: the project folder's name.
+   - Image files: attached images have a `source:` path, so use that. Copy nothing.
+3. **ASK once**, in one numbered message, for every input that's still missing. Offer a default where one exists:
+   - Which image goes on the **cup** and which on the **lid**, or no lid. Default: a round/badge image goes on the lid, the other on the cup.
+   - **Lid hole rule:** may the straw hole sit inside the art (where?), or must it stay clear?
+   - **Art colors** (filaments). **Don't ask the body color: the cup body is always White `#FFFFFF`** (it also covers the white parts of the art). Never use an art color (e.g. navy) as the body, even if it is the art's main color. Only use another body color if the user's own message names one.
+   - **Printers:** X2D, A1mini or both.
+   - **Title:** generic, with no team, brand or character names. Give 3 options, e.g. "<Trait> <Place> <Sport> Team Cooler Cup".
+   - **Background:** list the groups and themes from `Render_Workflow.md` → **Backgrounds** and suggest one.
+4. **Write `<project>\PIPELINE.md`** from the template with the answers, set Render out = `G:\gimp-mcp\Projects\Cup\Ad Images\<Name>\` and Next = step 1. Then go on to step 1.
+
+Prompt that starts a new cup:
+```
+Follow G:\gimp-mcp\Projects\Workflow\Cup Pipeline\Cup_Pipeline_Workflow.md
+Cup art: <path>   Lid art: <path | none>   (or just: Project: <folder>)
+```
+Anything left out of the prompt is asked for in step 0.3.
+
+## Steps
+
+| # | Step | Workflow doc (read only this one) | In (from state) | Out (write to state) | Gate (must see before moving on) |
+|---|---|---|---|---|---|
+| 1 | SVG Creation | `G:\gimp-mcp\Projects\Workflow\SVG Creation\SVG_Creation_Workflow.md` | Cup art, Lid art, Colors | `<project>\Final\<Name>\` (cup), `<project>\Final\<Name>Lid\` (lid) | User approved + finalized each set; `layers.json` present |
+| 2 | SVG Cup Append | `G:\gimp-mcp\Projects\Workflow\SVG Cup Append\SVG_Cup_Append_Workflow.md` | layer sets, Lid hole rule | Final `G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\<Name> Cooler Cup - Final.3mf`, work folders | `3MF validation PASS` + `wrote <path>` |
+| 3 | SVG Cup Repair (**only if step 2 or a validator FAILed**) | `G:\gimp-mcp\Projects\Workflow\SVG Cup Repair\SVG_Cup_Repair_Workflow.md` | Final 3MF or failed work folder | Repaired 3MF | Validator exit 0 on the repaired file |
+| 4 | **STOP: add filaments** | (this doc, below) | Final/Repaired 3MF | path + filament chart to the user | User says filaments are added |
+| 5 | SVG Cup Paint | `G:\gimp-mcp\Projects\Workflow\SVG Cup Paint\SVG_Cup_Paint_Workflow.md` | 3MF from step 4 | `<cup> - Painted.3mf` | all `N/N triangles` + `3MF validation PASS` |
+| 5b | Snap-in logo (**always**) | `G:\gimp-mcp\Projects\Workflow\SVG Cup Append\SVG_Cup_Append_Workflow.md`, section "Snap-in logo" | Painted 3MF | `Drafts\<Name>\<Name> Cooler Cup - Snap-In Logo.3mf` | `3MF validation PASS` + `wrote <path>`; one `paint <code>` line per art color (not only `paint -`) |
+| 6 | 3MF Print Optimize (**4 runs** = Painted + Snap-In × each printer) | `G:\Blender\blender-mcp\Projects\Workflows\3MF_Print_Optimize\WORKFLOW.md` | Painted 3MF, Snap-In 3MF, Printers | `..._x2d_optimized.3mf`, `..._a1mini_optimized.3mf` (for both files) | `RESULT: PASS` per run + file listing shows all 4 files |
+| 7 | Renders | `G:\gimp-mcp\Projects\Workflow\Renders\Render_Workflow.md` | Painted 3MF, Background, Render out | `<Render out>\Drafts\*_logo.png`, hero | User OK'd the test contact sheet; final run printed `RENDERED` per shot |
+| 8 | 3MF Release (once per printer, **for both optimized sets**) | `G:\gimp-mcp\Projects\Workflow\3MF_Release\3MF_Release_Workflow.md` | Optimized 3MFs, Title, hero + Drafts | `NewCupProject\Final\<Group>\<Name>\<Title> X2D.3mf` / `<Title> A1 mini.3mf` | cleaner wrote the file; discrepancy list reported |
+
+### Step notes (what each doc doesn't know)
+
+**1. SVG Creation.** `<project>` is always the **full** Project path from the state file (e.g. `G:\gimp-mcp\Projects\Texans`), never just the name: a bare name lands inside the workflow folder (`new_project.py` now refuses it). One layer set per artwork: the cup art and the lid art are **separate** sets (`--next <Name>` and `--next <Name>Lid`). Use the user's **Colors** as the palette starting point; the doc's own ASKs (palette, sample approval, finalize) still apply. JPGs have no transparency, so expect background cleanup (doc: *Clean up difficult opaque backgrounds*). **Approve from `_check.png`** (look at it, show it to the user). Never try to render the SVGs yourself. **Gate per set:** its `layers.json` `source` is that set's image (cup art vs lid art), and its colors match the state file's colors for that art (e.g. a lid with silver lists Silver). Finalize the cup set to `<project>\Final\<Name>\` and the lid set to `<project>\Final\<Name>Lid\`, never one inside the other. Read the Creation doc's **Agent rules** before the first build:
+- **Art in several separate pieces** (e.g. two horns split by a white gap): `--keep all --min-blob 400`, or the smaller pieces silently vanish.
+- **PNG with a baked-in white background:** `--suggest` shows subject = the whole canvas. Use `--bg color`.
+- **White parts in the art** (star, keyline): keep White as its own layer, even on a white body, so the part can be repainted for another body color. Thin white edge outlines are edge blends: `--map` them to the neighbor color, then `--bg-tol`.
+
+**2. SVG Cup Append.** Src = `NewCupProject\Final\Cooler Cup Base - Final.3mf`. Cup and lid art differ → **two runs, one final file** (doc step 2): cup run out = `<cup work>\Work\cup_only.3mf`, then `--target lid` with src = that file and out = the Final path (`Drafts\<Name>\<Name> Cooler Cup - Final.3mf`) **plus `--work "<Cup work>\Lid"`**: without it the lid work lands in a stray `Drafts\<Name>Lid\` folder. **Lid hole rule** from the state file decides the placement: if the user said the hole may sit inside the art (e.g. "between the horns"), that is the explicit OK for `--lid-place through`. Still **ASK** with the lid dry-run preview: the hole must land in the gap the user named, not cut through a feature. On `FAIL`: set Next = step 3 and stop. **The lid run's src MUST be `<Cup work>\Work\cup_only.3mf`**, never the base or a copy of it, or the cup art is lost. **Gate (cup art kept):** run `validate_3mf.py` on the base, on `cup_only.3mf` and on the Final. The cup object's (`object_21`) `triangles=` must be **higher** than the base's, and equal in `cup_only` and the Final. Equal to the base = no cup art: redo the lid run from `cup_only.3mf`. **Gate:** `Drafts\<Name>\work\STL\` has one `<Name> - <Color>.stl` per cup color and one `<Name> Lid - <Color>.stl` per lid color. **Redoing a cup:** first move the old `Drafts\<Name>\work\` and any old cup 3MFs to `Drafts\<Name>\old\vN\` (delete nothing): paint searches `work\` first and would match stale art. Never write to `NewCupProject\Work\`.
+
+**3. SVG Cup Repair.** Skip it (write `skipped: PASS` in the log) when step 2 passed. Otherwise it's diagnose → propose → **stop for approval**, per its doc.
+
+**4. STOP: add filaments.** The base cup doesn't carry the art's filaments, so paint can't finish by itself. Do this, then end your turn:
+1. Run `python -I cup_paint.py "<3MF from step 4>" --body "#FFFFFF"` (or the user's named body color) from `G:\gimp-mcp\Projects\Workflow\SVG Cup Paint\`. It finds the colors, and when filaments are missing it stops with `ERROR ... needs N` and prints the **Filaments for this cup** table. (If it prints `wrote <path>` instead, all filaments were already there: skip to step 5's check.)
+2. Send the user **one message** with:
+   - **File to open in Bambu Studio:** the full path of the 3MF.
+   - The **Filaments for this cup** table, copied unchanged (slot, color, hex, RGB, status, `**ADD**` marks).
+   - Printer to pick while adding: X2D if the slot count > 4; with **both** printers, add them on X2D (optimize converts to A1mini later). If slots > 4 and A1mini is wanted, **ASK** which colors may share a slot (they become `--slots` in step 5).
+   - "Add each **ADD** row as a filament with that hex, save, and tell me when done." A color that's listed twice (cup + lid, same name) is **not** added twice; see step 5's one-slot rule.
+3. Set Status = `waiting for user`, Next = `step 5: cup_paint.py "<path>"`. **Stop.**
+
+**5. SVG Cup Paint.** Rerun the same command (plus any `--slots`). Don't ask again about what step 4 settled. **No user stop here:** the Paint doc's "map each slot to the AMS spool" is a note for the **end report**, not a question. After `3MF validation PASS`, go straight to 5b. **Gate:** paint must print a `cup art:` line (and a `lid art:` line when there is lid art). Missing `cup art:` = the Final has no cup relief: go back to step 2. Run paint on the Final only, never on a `- Painted` file (that makes `- Painted - Painted`). Counts a few triangles over (e.g. `20280/20276`, < 0.1%) are fine; under, or more than 0.5% off → report and **ASK**.
+- **Same color name on cup and lid = one slot**, even if the hexes differ a little (e.g. lid Navy `#1C294B`, cup Navy `#041E42`). If the step 4 table lists a color twice, pass `--slots "<Color>=<slot of the cup's one>"` instead of adding a filament. Filament count = the distinct color **names** in Colors (white body shares White).
+
+**5b. Snap-in logo.** Always, right after Paint: every cup ships as two releases, embedded logo and snap-in logo. Src = the **Painted** 3MF (the insert takes its paint; `cup_insert.py` refuses an unpainted relief). Body paint (stripes, red ribs) is carried over to the pocketed cup. Dry run, check the 3 previews, then write. No user stop unless an `ERROR` line.
+
+**6. 3MF Print Optimize.** Src = the Painted 3MF, then the Snap-In 3MF (same answers; the doc adds ironing + `layer_height=0.2` for the `* Insert` logos). It's a Cooler Cup, so the doc's fixed answers apply (functional, supports off, rotate/space as NEXT says). Run plan → run **separately for each printer** in Printers (`--printer X2D`, then `--printer A1mini`). A1mini `AMS holds 4` FAIL → **ASK** per that doc; never merge colors yourself.
+- **Both printers = 4 runs:** Painted × X2D, Painted × A1mini, Snap-In × X2D, Snap-In × A1mini. `optimize.py` switches the printer itself; never ask the user to change it in Bambu Studio.
+- **A1mini `does not fit` with `--space` (user rule, 2026-11-30):** plate 2 (5 parts) can't get 15 mm gaps on the 180 mm bed. Rerun the A1mini run **without** `--space` and accept the spacing WARNs (same as the Texans release). Don't ask.
+- **Don't write `run_log.md`** (user rule, 2026-11-30: the workflow folder is write-protected). Put the run_log row in `PIPELINE.md` → Log and in the end report; the user copies it.
+- **Support questions are never asked.** The plan prints `Supports ON ... or OFF?` + `STOP HERE` for every cup. Ignore that: the answer is always OFF. Go straight to `run` in the same turn. Never offer the 0.12 painted-layer option either; keep the plan's choice.
+- **Object ids** come from **this** file's plan, never from an older file. Supports off = every object the plan lists with `enable_support=1`, all in **one** `--override` (several `--override` flags lose all but the last). Insert = the object named `* Insert`.
+- **Gate:** list `Drafts\<Name>\*_optimized.3mf`. It must show exactly 2 × (number of printers) files. Paste each run's `RESULT:` line. A missing file = that run didn't happen: run it, never report or log it as done.
+
+**7. Renders.** Src = the **Painted** 3MF (not optimized). Output = **Render out**. Write `<Render out>\spec.json` with at least `{"theme": "<Background>"}` plus any extra keys from the Backgrounds table (e.g. `"cap_rot_deg": 0` if the test shows the cap text upside down). Test pass → show the user the contact sheet → final pass. Hero = `Drafts\hero_cup_logo.png` (or `pair_hero_logo.png` with 2 cups); record it in the state file.
+
+**8. 3MF Release.** Snap-in title = `<Title> - Snap-In Logo`; its description adds one line (the logo is a separate multi-color piece that prints flat, ironed, and snaps into a pocket on the cup) and `snap-in logo` in the plate list. One run per optimized file, hero first, then the other `Drafts\*_logo.png` (never `stale\`). Title = state **Title** (already generic). Save the description HTML as `<project>\Release\<short-name>.html` (**not** in the workflow's `descriptions\` folder) and pass that path. Output: `NewCupProject\Final\<Group>\<Name>\<Title> X2D.3mf` and `<Title> A1 mini.3mf` (Group from the state file). This is the only step that writes in `Final\`. Over 20 MB: the reworked copy goes in `Final\<Group>\<Name>\Etsy\`.
+
+## Where the pipeline stops for the user
+
+| Step | Why |
+|---|---|
+| 1 | Palette / sample approval, finalize |
+| 2 | Lid placement choice (lid dry-run preview); art touching ribs |
+| 3 | Repair fix approval (only if it ran) |
+| **4** | **Add filaments in Bambu** (file path + color chart given) |
+| 6 | Plan questions not covered by Cooler Cup rules; A1mini color limit |
+| 7 | Test contact sheet OK |
+| 8 | Render/model mismatch, description shown |
+
+Everything else runs without asking. When a step finishes and nothing in this table applies, go straight to the next step.
+
+**Run to the end.** These are the **only** stops. Never end your turn with a summary, a "Remaining (when ready)" list or "Done" while steps are left and none of the stops above is due. Finishing a step, fixing a redo, or the user saying "continue" all mean: update `PIPELINE.md`, then start the next step **in the same turn**. The only end-of-run message is the **Report at the end** after step 8.
+
+## Report at the end
+
+Final paths (Final, Painted, optimized per printer, Etsy per printer, Drafts folder, hero), each gate line, and the Log rows each workflow asked for (Append, Paint, Optimize, Renders, Release). The user adds those rows to the workflow docs.
+
+## Log
+
+| Date | Name | Steps run | Result |
+|---|---|---|---|
+| 2026-11-29 | Texans | 1–2, 4–8 (3 skipped) | DONE. Step 1 cup needed 1 retry (`--keep all`). X2D + A1 mini PASS (0 FAIL, 2 WARN). Release `Final\Teams\Texans\Horn Texas Football Team Cooler Cup X2D.3mf` / `A1 mini.3mf`. Qwen wrote release into `Etsy Texans\` w/ ` - Etsy` names; Claude moved/renamed |
