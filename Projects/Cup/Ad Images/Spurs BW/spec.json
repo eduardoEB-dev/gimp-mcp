@@ -1,0 +1,98 @@
+{
+  "theme": "basketball",
+  "layer_lines": 1.35,
+  "samples": 96,
+  "res": 2000,
+  "skip": [
+    "hero_cup",
+    "front",
+    "left",
+    "right",
+    "back_three_q",
+    "caps_top"
+  ],
+  "extra_shots": [
+    {
+      "name": "hero",
+      "rigs": [
+        {
+          "cup": "cup",
+          "cap": "cap",
+          "handle": 88
+        }
+      ],
+      "az": -18,
+      "el": 12,
+      "dist": 0.47,
+      "tz": 0.069
+    },
+    {
+      "name": "straight_on",
+      "rigs": [
+        {
+          "cup": "cup",
+          "cap": "cap",
+          "handle": 88
+        }
+      ],
+      "az": 0,
+      "el": 6,
+      "dist": 0.49,
+      "tz": 0.069
+    },
+    {
+      "name": "left_profile",
+      "rigs": [
+        {
+          "cup": "cup",
+          "cap": "cap"
+        }
+      ],
+      "az": -90,
+      "el": 9,
+      "dist": 0.6,
+      "tz": 0.091
+    },
+    {
+      "name": "right_profile",
+      "rigs": [
+        {
+          "cup": "cup",
+          "cap": "cap"
+        }
+      ],
+      "az": 90,
+      "el": 9,
+      "dist": 0.6,
+      "tz": 0.091
+    },
+    {
+      "name": "rear_angle",
+      "rigs": [
+        {
+          "cup": "cup",
+          "cap": "cap"
+        }
+      ],
+      "az": 145,
+      "el": 10,
+      "dist": 0.6,
+      "tz": 0.091
+    },
+    {
+      "name": "lid_detail",
+      "rigs": [
+        {
+          "cup": "cup",
+          "cap": "cap",
+          "handle": 88
+        }
+      ],
+      "az": -12,
+      "el": 42,
+      "dist": 0.33,
+      "tz": 0.104
+    }
+  ],
+  "logo_frac": 0.23
+}

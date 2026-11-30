@@ -18,4 +18,4 @@ Started 2026-11-08. Workflow: G:\gimp-mcp\Projects\Workflow\SVG Creation\SVG_Cre
 ## Final
 
 
-Cup: v1 appended 2026-11-08 -> `G:\Blender\blender-mcp\Projects\NewCupProject\Happy Blue Creature\Happy Blue Creature Cup.3mf`
+Cup: v1 appended 2026-11-08 -> `G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\Stitch\work\Happy Blue Creature Cup.3mf`

@@ -1,0 +1,18 @@
+{
+ "theme":"tabletop", "layer_lines":1.3, "samples":64, "res":2000,
+ "frame_scale":1.10, "logo_frac":0.23,
+ "cup_rot_deg":-90, "cap_face_up":true, "cap_rot_deg":-90, "cap_scale":0.995,
+ "source_hardware":{
+   "Handle":{"object":"handle","rot":-90,"offset":[0,0,28.57]},
+   "Pin":{"object":"pin1","rot":-90,"offset":[42.672,-0.03,111.76]},
+   "Pin2":{"object":"pin2","rot":-90,"offset":[-42.672,-0.03,111.76]},
+   "Spigot":{"object":"spout","rot":-90,"scale":1.005,"offset":[0,-41.3,10.91]}
+ },
+ "skip":["left","right","back_three_q","caps_top"],
+ "extra_shots":[
+   {"name":"left_profile","rigs":[{"cup":"woodstock_cup","cap":"cap"}],"az":-90,"el":9,"dist":0.60,"tz":0.091},
+   {"name":"right_profile","rigs":[{"cup":"woodstock_cup","cap":"cap"}],"az":90,"el":9,"dist":0.60,"tz":0.091},
+   {"name":"rear_angle","rigs":[{"cup":"woodstock_cup","cap":"cap"}],"az":150,"el":10,"dist":0.60,"tz":0.091},
+   {"name":"lid_detail","rigs":[{"cup":"woodstock_cup","cap":"cap","handle":88}],"az":0,"el":46,"dist":0.36,"tz":0.106}
+ ]
+}

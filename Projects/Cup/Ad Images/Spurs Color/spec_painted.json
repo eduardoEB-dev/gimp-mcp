@@ -1,0 +1,15 @@
+{
+ "theme": "basketball",
+ "court_hoop": false,
+ "layer_lines": 1.35,
+ "samples": 96,
+ "res": 2000,
+ "logo_frac": 0.23,
+ "cups": [
+  "cup",
+  "cup_2"
+ ],
+ "caps": [
+  "cap"
+ ]
+}

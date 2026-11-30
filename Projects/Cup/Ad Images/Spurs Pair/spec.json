@@ -1,0 +1,202 @@
+{
+ "theme": "basketball",
+ "court_hoop": false,
+ "layer_lines": 1.35,
+ "samples": 96,
+ "res": 2000,
+ "logo_frac": 0.23,
+ "prop_3mf": "G:\\Blender\\blender-mcp\\Projects\\Spurs_v4\\Final\\Spurs_v4 Can Opener_x2d_optimized.3mf",
+ "skip": [
+  "hero_cup",
+  "front",
+  "left",
+  "right",
+  "back_three_q",
+  "caps_top"
+ ],
+ "extra_shots": [
+  {
+   "name": "pair_hero",
+   "rigs": [
+    {
+     "cup": "cup",
+     "cap": "cap",
+     "x": -0.052,
+     "rot": 10,
+     "handle": 88,
+     "prop": {
+      "mode": "lid",
+      "x": 0,
+      "y": -4,
+      "yaw": -12
+     }
+    },
+    {
+     "cup": "cup_2",
+     "cap": "cap",
+     "x": 0.052,
+     "rot": -10,
+     "handle": 88,
+     "prop": {
+      "mode": "hang",
+      "side": 1,
+      "yaw": -60
+     }
+    }
+   ],
+   "az": 0,
+   "el": 20,
+   "dist": 0.62,
+   "tz": 0.064
+  },
+  {
+   "name": "pair_front",
+   "rigs": [
+    {
+     "cup": "cup",
+     "cap": "cap",
+     "x": -0.052,
+     "handle": 88,
+     "prop": {
+      "mode": "lid",
+      "x": 0,
+      "y": -4,
+      "yaw": -12
+     }
+    },
+    {
+     "cup": "cup_2",
+     "cap": "cap",
+     "x": 0.052,
+     "handle": 88,
+     "prop": {
+      "mode": "hang",
+      "side": 1,
+      "yaw": -60
+     }
+    }
+   ],
+   "az": 0,
+   "el": 8,
+   "dist": 0.74,
+   "tz": 0.09
+  },
+  {
+   "name": "hero_lid",
+   "rigs": [
+    {
+     "cup": "cup",
+     "cap": "cap",
+     "handle": 88,
+     "prop": {
+      "mode": "lid",
+      "x": 0,
+      "y": -4,
+      "yaw": -12
+     }
+    }
+   ],
+   "az": -25,
+   "el": 20,
+   "dist": 0.5,
+   "tz": 0.068
+  },
+  {
+   "name": "hero_hang",
+   "rigs": [
+    {
+     "cup": "cup_2",
+     "cap": "cap",
+     "handle": 88,
+     "prop": {
+      "mode": "hang",
+      "side": 1,
+      "yaw": -35
+     }
+    }
+   ],
+   "az": 25,
+   "el": 20,
+   "dist": 0.5,
+   "tz": 0.068
+  },
+  {
+   "name": "left_hang",
+   "rigs": [
+    {
+     "cup": "cup_2",
+     "cap": "cap",
+     "handle": 88,
+     "prop": {
+      "mode": "hang",
+      "side": -1,
+      "yaw": 0
+     }
+    }
+   ],
+   "az": -90,
+   "el": 10,
+   "dist": 0.62,
+   "tz": 0.09
+  },
+  {
+   "name": "right_hang",
+   "rigs": [
+    {
+     "cup": "cup_2",
+     "cap": "cap",
+     "handle": 88,
+     "prop": {
+      "mode": "hang",
+      "side": 1,
+      "yaw": 0
+     }
+    }
+   ],
+   "az": 90,
+   "el": 10,
+   "dist": 0.62,
+   "tz": 0.09
+  },
+  {
+   "name": "back_lid",
+   "rigs": [
+    {
+     "cup": "cup",
+     "cap": "cap",
+     "handle": 88,
+     "prop": {
+      "mode": "lid",
+      "x": 0,
+      "y": -4,
+      "yaw": -12
+     }
+    }
+   ],
+   "az": 140,
+   "el": 16,
+   "dist": 0.62,
+   "tz": 0.09
+  },
+  {
+   "name": "opener_detail",
+   "rigs": [
+    {
+     "cup": "cup",
+     "cap": "cap",
+     "handle": 88,
+     "prop": {
+      "mode": "lid",
+      "x": 0,
+      "y": -4,
+      "yaw": -12
+     }
+    }
+   ],
+   "az": -12,
+   "el": 42,
+   "dist": 0.33,
+   "tz": 0.104
+  }
+ ]
+}

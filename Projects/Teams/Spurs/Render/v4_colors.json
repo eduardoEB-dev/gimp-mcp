@@ -1,0 +1,38 @@
+{
+ "colors": [
+  {
+   "name": "Teal",
+   "hex": "#008EA9"
+  },
+  {
+   "name": "Pink",
+   "hex": "#EB2F84"
+  },
+  {
+   "name": "Orange",
+   "hex": "#ED9119"
+  },
+  {
+   "name": "Black",
+   "hex": "#111111"
+  },
+  {
+   "name": "White",
+   "hex": "#FFFFFF"
+  },
+  {
+   "name": "Grey",
+   "hex": "#989697"
+  }
+ ],
+ "size": [
+  3328,
+  1682
+ ],
+ "viewBox": [
+  0.0,
+  0.0,
+  6655.0,
+  3365.0
+ ]
+}
