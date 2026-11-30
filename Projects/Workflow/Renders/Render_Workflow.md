@@ -1,6 +1,13 @@
 # TryCatch Designs: Ad Render Workflow
 
-**For Claude:** the user will give you this file, a Bambu Studio `.3mf`, an **output path**, and any specifics. Generate the ad renders (with the logo) without being asked. Stop and ask only where a step says **ASK**. Afterwards, the renders usually go into the 3MF through `..\3MF_Release\3MF_Release_Workflow.md`.
+**For Claude, Qwen and other agents:** the user will give you this file, a Bambu Studio `.3mf`, an **output path**, and any specifics. Generate the ad renders (with the logo) without being asked. Stop and ask only where a step says **ASK**. Afterwards, the renders usually go into the 3MF through `..\3MF_Release\3MF_Release_Workflow.md`.
+
+**Agent rules (every cup workflow; they apply the same when you get this doc alone, without the Cup Pipeline).**
+- **Never create, edit, move or delete anything in a workflow folder** (`G:\gimp-mcp\Projects\Workflow\`, `G:\Blender\blender-mcp\Projects\Workflows\`). Files you write (spec, description, notes) go in the project or output folder. Log rows go in your report; the user adds them.
+- **Only run this doc's tools**, as `python -I <tool>.py` shell commands. Never write your own scripts, never read a tool's `.py` to debug it, never hand-make or hand-edit SVGs, masks, `layers.json` or 3MFs. Wrong output → look the symptom up in this doc and change the flags. After **2 failed tries**, stop and **ASK** (show the command, its output and the check image).
+- **No MCP.** Never Blender MCP, GIMP MCP or a JavaScript `execute` tool; tools that need Blender start it headless. "Not connected" is not a blocker: run the shell command.
+- **Folders.** Cup 3MFs (Final, Repaired, Painted, optimized, snap-in) and work folders live in `G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\` (`work\` latest, `old\` older). Only 3MF Release writes `NewCupProject\Final\<Group>\<Name>\`.
+- **Render rules.** Cups: render the `- Painted.3mf` (not `_optimized`) unless the user names another file. Write the spec as `<output>\spec.json` (never in this folder) with at least `{"theme": "<background>"}`. No background given → **ASK** with the **Backgrounds** table and a suggestion. The test contact sheet is a **stop**: wait for the user's OK before the final pass.
 
 ## Core rule: it must look like a real 3D print
 
@@ -31,7 +38,7 @@ These are ads for 3D-printed models. Every render must read as a physical FDM pr
 | `run_renders.py` | **Entry point.** Extracts the 3MF, plans the shots, renders, composites and adds the logo. |
 | `extract_3mf.py` | Reads the 3MF: meshes, object extruders, painted triangles and filament colors. Classifies each object as cup, cap, handle, pin, spigot or other. |
 | `render_3mf.py` | Builds the cup rigs from the extracted 3MF and renders one shot and one layer per call. |
-| `scene_env.py` | Shared set: PLA material with layer lines, the `christmas` / `seuss` / `desk` themes, camera and fg/bg layer render. Used by `render_3mf.py` and `render_blend.py`. |
+| `scene_env.py` | Shared set: PLA material with layer lines, the themes (see **Backgrounds**), camera and fg/bg layer render. Used by `render_3mf.py` and `render_blend.py`. |
 | `run_blend.py` + `render_blend.py` | **Entry point for assembled multi-part models** (see below): geometry and pose from a `.blend`, colors from the 3MF. |
 | `comp.py` | Puts the sharp product layer over the blurred background, so the product is never blurry. |
 | `make_screen.py` | Code-editor image for the `desk` theme's monitor (dark theme, syntax colors, no app branding). |
@@ -100,9 +107,20 @@ Pass any of these keys with `--spec`:
 }
 ```
 
-- `theme`: scene set. `christmas` (default: green wall, dark wood, gold/red bokeh, red ornaments) or `seuss` (sky-blue wall, light wood, candy-colored bokeh, book stack, popcorn spilled on the table), or `desk` (maker's desk modeled on the user's setup: clean grey desk, curved ultrawide monitor showing real syntax-colored code, sage wall; fits "From Code to 3D Models"; used for the popcorn bucket). For `desk`, `"screen_code": ["a.py", "b.py"]` picks the files shown on the monitor (one per editor pane; default `render_3mf.py`), rendered by `make_screen.py`. Use `"frame_scale"` about 1.2 for desk shots so the product is big in frame and the blurred code still shows. No keyboard or mouse: the user rejected simple box/blob versions as fake-looking. Keep the product big in every shot. Match it to the product, and **ASK** if unsure. Never use Christmas for non-holiday items.
-- `basketball` theme: maple boards, painted court markings, a hoop and arena seating.
-- `tabletop` theme: warm wood table, muted green wall, and soft window lighting.
+- `theme`: scene set (background). Pick from **Backgrounds** below. Match it to the product, and **ASK** if unsure. Never use Christmas for non-holiday items. Keep the product big in every shot.
+
+  **Backgrounds** (`"theme"` value):
+
+  | Group | Theme | Looks like | Extra spec keys | Used for |
+  |---|---|---|---|---|
+  | Sports | `basketball` | Maple court, painted key/arcs, hoop, dark arena seating | `"court_hoop": false` hides the hoop | Spurs cups |
+  | Sports | `football` | Empty field at night from behind an end zone: mown turf stripes, yard lines, hash marks, empty stands, light-bank bokeh | `"field_goalpost": true` adds a yellow goalpost | Texans cup |
+  | Holiday | `christmas` (default) | Green wall, dark wood, gold/red bokeh, red ornaments | — | Grinch, Snoopy, Olaf |
+  | Home / neutral | `tabletop` | Warm wood table, muted green wall, soft window light | — | Capibara, Woodstock |
+  | Home / neutral | `desk` | Maker's desk: grey desk, curved ultrawide monitor with real code, sage wall ("From Code to 3D Models") | `"screen_code": ["a.py"]` (files on the monitor, made by `make_screen.py`), `"frame_scale"` ~1.2. No keyboard/mouse (user rejected) | Popcorn bucket, 13 Chime |
+  | Kids / storybook | `seuss` | Sky-blue wall, light wood, candy bokeh, book stack, spilled popcorn | `"popcorn": 16` (0 = none) | Cat in the Hat |
+
+  A new background = a new function in `scene_env.py` + a branch in `build()` + a row here.
 - `layer_lines`: layer-line strength multiplier (realism).
 - `post_extract`: path of a render-only recolor/decal script, run as `python -I <script> <Work>` right after extraction. It may rewrite `manifest.json` filaments/extruders and the `obj<id>.npz` meshes (`v`, `f`, per-tri `p`). Use it when the 3MF isn't colored yet. Example: `G:\gimp-mcp\Projects\Spurs\Render\recolor_spurs.py`, which fits an SVG's colors onto the cup relief and subdivides the region so color edges stay smooth.
 - `logo_pos` and `logo_frac`: optional logo card corner (`br`, `bl`, `tr`, `tl`) and width fraction for the full 3MF render set.
@@ -181,6 +199,9 @@ python -I run_blend.py "<model.blend>" "<file.3mf>" "<output>" --spec spec.json 
 | 2026-11-26 | Capibara Cooler Cup (repaired 3MF), tabletop theme, eight 2000 px shots covering both lid designs | `G:\gimp-mcp\Projects\Cup\Ad Images\Capibara\` |
 | 2026-11-27 | Spurs Color Cooler Cup (repaired 3MF, uncolored: all white, no paint). `post_extract` hook `Spurs\Render\recolor_spurs.py`: grey body #7A7D80, black lid/hardware, Spurs_v4 colors fitted to the front banner relief (IoU 0.97), flat v4 spur painted on the lid (no lid relief in this 3MF). Basketball theme, Spurs BW shot set | `G:\gimp-mcp\Projects\Cup\Ad Images\Spurs Color\` (spec.json there) |
 | 2026-11-27 | Woodstock Cup, tabletop theme, six 2000 px shots using the source hardware and upright lid. Corrected vertex order in nested two- and three-edge Bambu paint subdivisions. | `G:\gimp-mcp\Projects\Cup\Ad Images\Woodstock\` |
+| 2026-11-29 | Texans Cooler Cup - Final - Painted.3mf: football theme, 6 shots (hero_cup, front, left, right, back_three_q, caps_top) + contact sheet. Run by Qwen (Cup Pipeline) | `G:\gimp-mcp\Projects\Cup\Ad Images\Texans\` |
+| 2026-11-30 | Cowboys Cooler Cup - Final - Painted.3mf: football theme, 3 cups (1 White, 2 Navy, 3 Silver) + 3 caps, 6 shots (hero_cup, front, left, right, back_three_q, caps_top) + contact sheet; single navy star; test contact sheet OK by user 2026-11-30. Run by Qwen (Cup Pipeline) | `G:\gimp-mcp\Projects\Cup\Ad Images\Cowboys\` |
+| 2026-11-30 | Cowboys drafts v3: v2 background rejected (not a football field); v3 renders proper night-time football field — mown turf stripes, yard lines, hash marks, empty stands bokeh, yellow goalpost. `spec.json` `exposure` bumped 0.1 → 0.15. 6 × 2000 px + contact sheet in `Drafts\`. Run by Qwen (Cup Pipeline) | `G:\gimp-mcp\Projects\Cup\Ad Images\Cowboys\Drafts\` |
 
 | 2026-11-27 | Spurs Color + BW Cooler Cups (`..._x2d_optimized.3mf`, 2 cup colors each) + Spurs_v4 / Spurs_BW can opener. New: `prop_3mf.py` + `props.py` (spec `prop_3mf`, per-rig `prop` lid/hang w/ ball chain over handle arm), `court_hoop: false`, `extract_3mf.py` no longer merges same-mesh objects w/ different extruders, `brand.py` tiled text watermark (default 0.14, spec `watermark`, 0 = off) | `Cup\Ad Images\Spurs Pair\` + `Spurs BW\drafts v2\` |
 | 2026-11-27 | Capibara Cooler Cup drafts v2 remake (repaired 3MF), tabletop theme, eight 2000 px shots, tiled text watermark 0.14 (spec `watermark`) applied to all drafts | `G:\gimp-mcp\Projects\Cup\Ad Images\Capibara\` |

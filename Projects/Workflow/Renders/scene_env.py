@@ -204,6 +204,95 @@ def basketball_court(hoop=True):
     return 7.1
 
 
+def turf_mat(name, rgb):
+    """Artificial turf: green with blotchy tone variation + fine blade bump."""
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 6; nz.inputs["Detail"].default_value = 6
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (*[c * 0.78 for c in rgb], 1); ramp.color_ramp.elements[1].color = (*[c * 1.12 for c in rgb], 1)
+    nt.links.new(tc.outputs["Generated"], nz.inputs["Vector"]); nt.links.new(nz.outputs["Fac"], ramp.inputs[0])
+    nt.links.new(ramp.outputs[0], b.inputs["Base Color"])
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    blade = nt.nodes.new("ShaderNodeTexNoise"); blade.inputs["Scale"].default_value = 900; blade.inputs["Detail"].default_value = 2
+    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.35; bump.inputs["Distance"].default_value = 0.0005
+    nt.links.new(geo.outputs["Position"], blade.inputs["Vector"]); nt.links.new(blade.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs[0], b.inputs["Normal"])
+    b.inputs["Roughness"].default_value = 0.85; b.inputs["Specular IOR Level"].default_value = 0.3
+    return m
+
+
+def football_field(goalpost=False):
+    """Empty football field at night, seen from behind an end zone: mown turf stripes, yard lines across the view,
+    hash marks, sidelines, empty stands and light banks far back. Miniature scale (5 yd = 0.23 m) so several lines
+    show behind a cup. Cup stands on the turf at z=0, camera looks +Y down the field."""
+    YD5 = 0.23                                    # 5 yards
+    dark = turf_mat("Turf dark", (0.012, 0.055, 0.008)); light = turf_mat("Turf light", (0.03, 0.10, 0.016))
+    paint = plain("Field paint", (0.78, 0.78, 0.74), 0.7)
+    seat_mats = [plain("Seat navy", (0.012, 0.02, 0.06), 0.5), plain("Seat red", (0.25, 0.012, 0.015), 0.5),
+                 plain("Seat grey", (0.06, 0.065, 0.07), 0.5)]
+    concrete = plain("Stand concrete", (0.05, 0.05, 0.055), 0.9)
+
+    def box(name, xyz, size, material):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=xyz)
+        o = bpy.context.object; o.name = name; o.dimensions = size; o.data.materials.append(material); return o
+
+    def flat(name, x, y, sx, sy, z, material):  # thin painted quad lying on the turf
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(x, y, z))
+        o = bpy.context.object; o.name = name; o.scale = (sx, sy, 1); o.data.materials.append(material); return o
+
+    y0, y1, W = -1.2, 4.2, 2.4                    # field from in front of the camera to the far end line
+    box("Turf base", (0, (y0 + y1) / 2, -0.01), (8, y1 - y0 + 2, 0.02), dark)
+    for k in range(int((y1 - y0) / YD5)):         # alternate mowing stripes, yard line on every stripe edge
+        y = y0 + k * YD5
+        if k % 2: flat("Mow stripe", 0, y + YD5 / 2, W, YD5, 0.0001, light)
+        flat("Yard line", 0, y, W, 0.006, 0.0003, paint)
+        for j in range(1, 5):                     # 1-yard hash marks between lines
+            for hx in (-0.28, 0.28, -W / 2 + 0.04, W / 2 - 0.04):
+                flat("Hash", hx, y + j * YD5 / 5, 0.03, 0.004, 0.0003, paint)
+    for sx in (-W / 2, W / 2):                    # sidelines
+        flat("Sideline", sx, (y0 + y1) / 2, 0.02, y1 - y0, 0.0003, paint)
+    flat("End line", 0, y1, W, 0.02, 0.0003, paint)
+    box("Track", (0, y1 + 0.35, -0.004), (8, 0.6, 0.012), plain("Track", (0.16, 0.04, 0.025), 0.9))
+
+    # empty stands behind the far end zone: stepped concrete with colored seat blocks
+    for row in range(14):
+        y, z = y1 + 0.75 + row * 0.13, 0.04 + row * 0.085
+        box("Stand step", (0, y, z / 2), (8, 0.13, z), concrete)
+        x = -3.8
+        while x < 3.8:
+            w = random.uniform(0.25, 0.6)
+            box("Seats", (x + w / 2, y - 0.02, z + 0.025), (w - 0.01, 0.06, 0.05), random.choice(seat_mats)); x += w
+    ytop = y1 + 0.75 + 14 * 0.13
+    box("Stadium rim", (0, ytop + 0.1, 0.9), (8, 0.2, 1.8), concrete)
+
+    # light banks: housings + bulb grids (become bokeh) high over the stands
+    bulb = mat_emit("Stadium bulb", (1, 0.95, 0.85), 40); housing = plain("Light housing", (0.02, 0.02, 0.025), 0.6)
+    for bx in (-1.6, 0, 1.6):
+        box("Light bank", (bx, ytop, 1.75), (0.7, 0.05, 0.3), housing)
+        for i in range(6):
+            for j in range(3):
+                bpy.ops.mesh.primitive_uv_sphere_add(radius=0.022, location=(bx - 0.28 + i * 0.112, ytop - 0.03, 1.65 + j * 0.1),
+                                                     segments=12, ring_count=6)
+                bpy.context.object.data.materials.append(bulb)
+
+    if goalpost:                                  # optional yellow goalpost on the far end line
+        gold = plain("Goalpost", (0.75, 0.48, 0.02), 0.35)
+        box("Goal post", (0, y1 + 0.12, 0.25), (0.02, 0.02, 0.5), gold)
+        box("Goal offset", (0, y1 + 0.06, 0.5), (0.02, 0.12, 0.02), gold)
+        box("Crossbar", (0, y1, 0.5), (0.43, 0.02, 0.02), gold)
+        for ux in (-0.215, 0.215): box("Upright", (ux, y1, 0.9), (0.015, 0.015, 0.8), gold)
+
+    world = bpy.data.worlds.new("Night sky"); sc.world = world; world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (0.03, 0.045, 0.09, 1)
+    area("Key softbox", (-0.31, -0.32, 0.42), 0.28, 12, (1, 0.95, 0.88))
+    area("Fill softbox", (0.45, -0.24, 0.18), 0.38, 5, (0.87, 0.94, 1))
+    area("Grazing rim light", (-0.25, 0.24, 0.20), 0.19, 8, (0.80, 0.89, 1))
+    area("Top softbox", (0.09, 0.11, 0.47), 0.23, 5)
+    area("Stadium flood", (0, 3.5, 2.2), 3.0, 150, (1, 0.95, 0.85), (0, 1.5, 0))
+    return 6.3
+
+
 def build(cfg):
     """Build the requested set and return the camera f-stop."""
     global cfg_light_tz, cfg_exposure
@@ -213,6 +302,8 @@ def build(cfg):
     FSTOP = 3.2
     if THEME == "basketball":
         return basketball_court(cfg.get("court_hoop", True))
+    if THEME == "football":
+        return football_field(cfg.get("field_goalpost", False))
     if THEME == "tabletop":
         wall_and_table((0.145, 0.198, 0.174), (0.17, 0.080, 0.031),
                        (0.37, 0.210, 0.102), (0.15, 0.17, 0.19))
