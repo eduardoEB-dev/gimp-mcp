@@ -54,7 +54,10 @@ The script prints `WARNING: … needs N filaments but the 3MF is set to … A1 m
 | `… exists (--force to overwrite)` | **ASK** before replacing it |
 
 3. **Check.** `python -I "..\SVG Cup Append\validate_3mf.py" "<painted.3mf>"`. Expect one line per mesh, then `3MF validation PASS: N mesh(es)` (exit 0; don't run extra commands to check the exit code) (painting doesn't change geometry; a FAIL means the input already had it, so report it).
-4. **Report back:** painted file path, the color → slot lines, any WARNING, validator verdict. Tell the user to open it in Bambu Studio and map each filament slot to the spool loaded in the AMS. The AMS mapping is only a reminder, not a question. **Then STOP for approval:** **ASK** the user to open the Painted 3MF in Bambu Studio and check the paint (each art color right, nothing missing, no bleed onto the cup body). Wait for their OK. In the Cup Pipeline too: don't go on to the snap-in logo (5b) until the user approves.
+4. **Report back:** painted file path, the color → slot lines, any WARNING, validator verdict. Tell the user to open it in Bambu Studio and map each filament slot to the spool loaded in the AMS. The AMS mapping is only a reminder, not a question. **Then STOP for approval + custom colors:** **ASK** the user to open the Painted 3MF in Bambu Studio, check the paint (each art color right, nothing missing, no bleed onto the cup body) and change any colors they want (cup body, cap, art filaments, extra filaments or paint), then save and reply OK (with the new file name if they used Save As). Wait for their OK. In the Cup Pipeline too: don't go on to the snap-in logo (5b) until the user approves. After their OK:
+- The file they saved is the Painted 3MF from now on (snap-in, optimize, renders use it). Record their color changes.
+- **Never rerun `cup_paint.py` once the user edited the Painted file** (it rebuilds from the Final and loses their colors), never re-pass `--body "#FFFFFF"`, and never "fix" a non-white cup or cap they chose: their colors win over the White-body rule.
+- Validate the saved file (step 3 command; Bambu can weld color seams on save). FAIL → report the lines and **ASK**.
 
 ## Options
 
