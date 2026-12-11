@@ -1,0 +1,14 @@
+{"event": "init", "at": "inputs", "time": "2026-12-02T14:46:12", "step": "inputs"}
+{"event": "var", "theme": "desk", "time": "2026-12-02T14:47:57", "step": "inputs"}
+{"event": "advance", "step": "inputs", "result": "DONE", "lines": ["SmithsonValley cooler cup (cup + cap + handle + pins + spigot); cup mode confirmed, Painted.3mf source, theme desk; nothing to set"], "time": "2026-12-03T09:31:13"}
+{"event": "var", "theme": "tabletop", "time": "2026-12-03T09:39:11", "step": "theme"}
+{"event": "advance", "step": "theme", "result": "APPROVED by user: \"4. table top\"", "lines": [], "time": "2026-12-03T09:40:35"}
+{"event": "advance", "step": "spec", "result": "PASS", "lines": ["SPEC OK G:\\gimp-mcp\\Projects\\Cup\\Ad Images\\SmithsonValley\\spec.json (written): {\"theme\": \"tabletop\"}"], "time": "2026-12-03T09:41:22"}
+{"event": "advance", "step": "test", "result": "PASS", "lines": ["cups: ['cup'] | caps: ['cap']", "shots: ['hero_cup', 'front', 'left', 'right', 'back_three_q', 'caps_top']", "SHEET G:\\gimp-mcp\\Projects\\Cup\\Ad Images\\SmithsonValley\\Renders\\test\\contact_sheet.png", "IMGCHECK PASS: 7/7 ok"], "time": "2026-12-03T09:44:22"}
+{"event": "advance", "step": "test_ok", "result": "APPROVED by user: \"OK, continue\"", "lines": [], "time": "2026-12-03T09:49:15"}
+{"event": "advance", "step": "final", "result": "PASS", "lines": ["RENDERED hero_cup", "RENDERED front", "RENDERED left", "RENDERED right", "RENDERED back_three_q", "RENDERED caps_top", "SHEET G:\\gimp-mcp\\Projects\\Cup\\Ad Images\\SmithsonValley\\Drafts\\contact_sheet.png", "IMGCHECK PASS: 6/6 ok", "IMGCHECK PASS: 6/6 ok"], "time": "2026-12-03T09:54:07"}
+{"event": "advance", "step": "verify", "result": "DONE", "lines": ["6 finals on tabletop theme: product sharp, matte FDM, SV logo legible on cup + lid, TryCatch badge clear of product"], "time": "2026-12-03T09:55:57"}
+{"event": "advance", "step": "report", "result": "DONE", "lines": ["report sent"], "time": "2026-12-03T09:56:49"}
+{"event": "var", "theme": "tabletop", "time": "2026-12-03T21:07:16", "step": "end"}
+{"event": "fact", "text": "CUP PIPELINE autopilot: the ONLY user stops are (1) add filaments, (2) Painted approval + custom colors, (3) a real blocker (2 failed tries, or a choice the docs + pipeline inputs can't answer). Every other ASK card: decide yourself per G:\\gimp-mcp\\Projects\\Workflow\\Cup Pipeline\\Cup_Pipeline_Workflow.md -> Autopilot table, then approve with --said \"autopilot: <what + why>\".", "time": "2026-12-03T21:07:16", "step": "end"}
+{"event": "fact", "text": "CUP PIPELINE: when this run says ALL STEPS DONE, go back: python -I \"G:\\gimp-mcp\\Projects\\Workflow\\Cup Pipeline\\step.py\" run \"G:\\gimp-mcp\\Projects\\Teams\\SmithsonValley\\StepRuns\\Pipeline_v1\"", "time": "2026-12-03T21:07:17", "step": "end"}
