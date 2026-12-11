@@ -1,0 +1,11 @@
+# nutcracker: no black outlines -- thin black lines take the nearest neighbour colour; solid black (hat, boots, belt, mustache, eyes) stays
+NUTC = (128, 322, 390, 1008)
+oc = out_rgb.astype(float); dmo = np.sqrt(((oc[..., None, :] - P) ** 2).sum(-1)).min(-1)
+oblk = (np.abs(out_rgb.astype(int) - np.array(PAL[BL])).sum(-1) < 60) | ((((oc[..., None, :] - P) ** 2).sum(-1).argmin(-1) == BL) & al)
+yy2, xx2 = np.mgrid[-6:7, -6:7]; disk = xx2 ** 2 + yy2 ** 2 <= 36
+thin = oblk & ~nd.binary_opening(oblk, structure=disk) & boxm(NUTC) & ~tBlack & ~tWhite & ~tBlue
+thin |= nd.binary_dilation(thin, iterations=1) & (dmo > 40) & boxm(NUTC) & al
+src_ok = ~thin & ((dmo <= 40) | ~boxm(NUTC)) & al
+_, (iy, ix) = nd.distance_transform_edt(~src_ok, return_indices=True)
+out_rgb[thin] = P[(((oc[iy, ix][..., None, :] - P) ** 2).sum(-1)).argmin(-1)][thin].astype(np.uint8)
+print('nutcracker outline px', thin.sum())

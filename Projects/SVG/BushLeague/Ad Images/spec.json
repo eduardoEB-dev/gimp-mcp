@@ -1,0 +1,7 @@
+{
+  "theme": "tabletop",
+  "assign": {"Body": 1, "Black art": 1, "Tan": 2, "Olive": 3, "Orange": 4},
+  "extra_shots": [
+    {"name": "thumb", "az": -15, "el": 55, "frame_mm": 115, "tz_mm": 2, "exposure": -0.3}
+  ]
+}

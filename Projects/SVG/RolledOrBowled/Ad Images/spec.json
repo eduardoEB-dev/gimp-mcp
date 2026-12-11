@@ -1,0 +1,20 @@
+{
+ "theme": "tabletop",
+ "assign": {
+  "Body": 1,
+  "Orange art": 1,
+  "White": 2,
+  "Brown": 3
+ },
+ "extra_shots": [
+  {
+   "name": "thumb",
+   "az": -15,
+   "el": 55,
+   "frame_mm": 61,
+   "tz_mm": 2,
+   "exposure": -2.2,
+    "fstop": 32
+  }
+ ]
+}

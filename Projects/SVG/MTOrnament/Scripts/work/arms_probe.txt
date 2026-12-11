@@ -1,0 +1,81 @@
+SRC piece bbox (50, 194, 318, 1027) px 26594 colours Gold 26490, Red 104
+SRC piece bbox (86, 237, 322, 946) px 32838 colours Blue 32838
+SRC piece bbox (343, 400, 927, 931) px 133795 colours White 127150, Beige 4780, Blue 1865
+SRC piece bbox (198, 505, 329, 592) px 6376 colours Beige 6310, Red 61, Gold 3, Blue 2
+SRC piece bbox (155, 509, 206, 589) px 2409 colours White 2242, Beige 118, Blue 49
+SRC piece bbox (321, 510, 368, 589) px 2131 colours White 1954, Beige 126, Blue 51
+SRC piece bbox (238, 588, 293, 676) px 3222 colours White 3023, Beige 141, Blue 58
+SRC piece bbox (201, 590, 257, 687) px 2092 colours Red 2092
+SRC piece bbox (275, 590, 324, 687) px 1525 colours Red 1525
+SRC piece bbox (143, 595, 202, 614) px 1021 colours Gold 1018, Red 3
+SRC piece bbox (322, 595, 377, 613) px 927 colours Gold 926, Red 1
+SRC piece bbox (379, 603, 532, 761) px 10212 colours White 9470, Beige 524, Blue 218
+SRC piece bbox (216, 607, 232, 624) px 214 colours Gold 211, Red 3
+SRC piece bbox (299, 608, 313, 624) px 191 colours Gold 187, Red 4
+SRC piece bbox (140, 618, 155, 654) px 353 colours Gold 351, Red 2
+SRC piece bbox (154, 618, 169, 654) px 438 colours Gold 437, Red 1
+SRC piece bbox (171, 618, 186, 655) px 455 colours Gold 447, Red 8
+SRC piece bbox (187, 618, 202, 654) px 440 colours Gold 435, Red 5
+SRC piece bbox (322, 618, 336, 654) px 389 colours Gold 388, Red 1
+SRC piece bbox (338, 618, 351, 654) px 417 colours Gold 416, Red 1
+SRC piece bbox (353, 618, 367, 654) px 396 colours Gold 387, Red 9
+SRC piece bbox (366, 618, 380, 653) px 323 colours Gold 319, Red 4
+SRC piece bbox (216, 634, 234, 651) px 240 colours Gold 234, Red 6
+SRC piece bbox (295, 634, 312, 651) px 228 colours Gold 227, Red 1
+SRC piece bbox (372, 652, 424, 716) px 1667 colours White 1514, Beige 127, Blue 26
+SRC piece bbox (154, 657, 194, 715) px 2193 colours Red 2193
+SRC piece bbox (328, 657, 366, 714) px 2056 colours Red 2056
+SRC piece bbox (217, 661, 235, 679) px 241 colours Gold 234, Red 7
+SRC piece bbox (294, 661, 311, 679) px 227 colours Gold 226, Red 1
+SRC piece bbox (239, 681, 290, 718) px 1255 colours Gold 1248, Red 7
+SRC piece bbox (198, 714, 245, 763) px 1727 colours Blue 1727
+SRC piece bbox (283, 714, 326, 763) px 1470 colours Blue 1470
+SRC piece bbox (326, 717, 371, 749) px 1198 colours Gold 1193, Red 5
+SRC piece bbox (148, 718, 197, 750) px 1347 colours Gold 1341, Red 6
+SRC piece bbox (200, 723, 266, 783) px 1331 colours Gold 1322, Red 9
+SRC piece bbox (266, 723, 324, 783) px 1195 colours Gold 1185, Red 10
+SRC piece bbox (247, 740, 282, 780) px 747 colours Red 747
+SRC piece bbox (326, 752, 371, 799) px 1751 colours White 1640, Beige 84, Blue 27
+SRC piece bbox (149, 753, 198, 801) px 1934 colours White 1825, Beige 78, Blue 31
+SRC piece bbox (205, 786, 260, 861) px 3659 colours White 3473, Beige 131, Blue 55
+SRC piece bbox (266, 786, 318, 861) px 3431 colours White 3292, Beige 91, Blue 48
+SRC piece bbox (398, 791, 553, 809) px 2697 colours Gold 2687, Red 10
+SRC piece bbox (191, 797, 204, 834) px 211 colours Blue 211
+SRC piece bbox (311, 797, 387, 920) px 4413 colours Blue 4413
+SRC piece bbox (169, 806, 208, 875) px 1099 colours Gold 1094, Red 5
+OUT Blue piece bbox (86, 237, 368, 946) px 37289
+OUT Blue piece bbox (379, 603, 532, 761) px 9688
+OUT Blue piece bbox (194, 714, 248, 766) px 2091
+OUT Blue piece bbox (281, 714, 330, 766) px 1823
+OUT Blue piece bbox (311, 792, 387, 920) px 4829
+OUT Blue piece bbox (187, 793, 208, 838) px 444
+OUT Gold piece bbox (46, 10, 1197, 1253) px 145597
+OUT Gold piece bbox (137, 592, 205, 658) px 3903
+OUT Gold piece bbox (320, 592, 380, 657) px 3385
+OUT Gold piece bbox (296, 606, 314, 625) px 292
+OUT Gold piece bbox (214, 607, 235, 626) px 311
+OUT Gold piece bbox (215, 633, 235, 653) px 317
+OUT Gold piece bbox (291, 633, 313, 653) px 323
+OUT Gold piece bbox (293, 660, 313, 680) px 311
+OUT Gold piece bbox (216, 661, 236, 680) px 314
+OUT Gold piece bbox (197, 677, 328, 788) px 5188
+OUT Gold piece bbox (323, 715, 373, 752) px 1620
+OUT Gold piece bbox (145, 716, 200, 754) px 1768
+OUT Gold piece bbox (398, 791, 553, 809) px 2687
+OUT Gold piece bbox (167, 803, 319, 889) px 4047
+OUT Red piece bbox (150, 585, 260, 717) px 5781
+OUT Red piece bbox (272, 586, 369, 717) px 4952
+OUT Red piece bbox (245, 736, 285, 785) px 1126
+OUT Black piece bbox (80, 100, 1187, 1169) px 111599
+OUT Black piece bbox (215, 551, 317, 579) px 1798
+OUT Black piece bbox (159, 579, 182, 595) px 268
+OUT Black piece bbox (343, 579, 366, 595) px 282
+OUT Black piece bbox (191, 679, 240, 724) px 1407
+OUT Black piece bbox (290, 683, 329, 721) px 1089
+OUT Black piece bbox (250, 690, 280, 710) px 534
+OUT Black piece bbox (188, 807, 202, 836) px 147
+OUT Black piece bbox (164, 808, 200, 878) px 435
+OUT White piece bbox (146, 400, 926, 930) px 185838
+OUT White piece bbox (152, 508, 211, 592) px 3156
+OUT White piece bbox (235, 586, 296, 679) px 3973
+OUT Beige piece bbox (194, 503, 333, 596) px 8375

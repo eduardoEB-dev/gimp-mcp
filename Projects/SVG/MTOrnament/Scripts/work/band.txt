@@ -1,0 +1,9 @@
+# gold band across the top of the nutcracker hat -> black (part of the hat)
+glab2, _ = nd.label(cls == GO); band = np.zeros(al.shape, bool)
+for i, sl in enumerate(nd.find_objects(glab2), 1):
+    y, x = sl
+    if abs(x.start - 181) <= 3 and abs(x.stop - 341) <= 3 and abs(y.start - 368) <= 3 and abs(y.stop - 397) <= 3: band[sl] |= glab2[sl] == i
+dmb = np.sqrt(((rgb[..., None, :] - P) ** 2).sum(-1)).min(-1)
+band |= nd.binary_dilation(band, iterations=2) & boxm((176, 363, 346, 402)) & ((cls == GO) | (dmb > 40)) & al
+out_rgb[band] = PAL[BL]
+print('hat band px', band.sum())

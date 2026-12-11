@@ -1,0 +1,8 @@
+# gold ball on top of the hat: black outline on top/sides -> blue background (line under it stays: hat); built as a gold dome
+glab3, _ = nd.label(cls == GO); ball = glab3 == glab3[347, 263]
+ball |= nd.binary_dilation(ball, iterations=1) & (dmb > 40) & ~(cls == 0)
+dball = nd.distance_transform_edt(~ball)
+doth = nd.distance_transform_edt(~((cls == GO) & (dmb <= 40) & ~ball))
+bring = (dball <= 11) & ~ball & ((cls == BL) | (dmb > 40)) & (dball < doth) & (np.arange(al.shape[0])[:, None] < 361) & boxm((225, 315, 302, 361))
+out_rgb[ball] = PAL[GO]; out_rgb[bring] = PAL[0]
+print('ball outline px', bring.sum())

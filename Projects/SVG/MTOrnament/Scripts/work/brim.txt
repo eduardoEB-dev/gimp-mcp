@@ -1,0 +1,10 @@
+# hat brim: span the full hat width (black outline at its left/right ends -> gold)
+glab4, _ = nd.label(cls == GO); brim = glab4 == glab4[495, 265]; bext = np.zeros(al.shape, bool)
+for y in range(480, 510):
+    xs = np.where(brim[y])[0]
+    if len(xs) == 0 or xs.min() > 195: continue
+    for x0, st in ((xs.min() - 1, -1), (xs.max() + 1, 1)):
+        x = x0
+        while abs(x - x0) < 20 and al[y, x] and (cls[y, x] == BL or (dmb[y, x] > 40 and cls[y, x] != GO)): bext[y, x] = True; x += st
+out_rgb[bext] = PAL[GO]
+print('brim ends px', bext.sum())
