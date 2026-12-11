@@ -52,3 +52,9 @@ node_modules/
 *.obj
 *.fbx
 *.glb
+
+# Run outputs: step logs, slicer gcode/results, backups
+*.log
+*.gcode
+*.bak*
+/result.json
