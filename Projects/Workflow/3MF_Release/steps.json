@@ -1,0 +1,82 @@
+{
+ "name": "3MF Release",
+ "doc": "3MF_Release_Workflow.md",
+ "sections": {"rules": "bold:Agent rules"},
+ "input": {"var": "src", "label": "Folder with the optimized 3MFs", "glob": "*.3mf"},
+ "out_tpl": "{src}\\StepRuns\\Release_v{n}",
+ "name_tpl": "{design}",
+ "uses_args": false,
+ "settable_vars": ["files", "renders", "hero", "group", "title", "html_dir"],
+ "vital_vars": ["rel_dir", "html"],
+ "facts": [
+  "step.py runs clean_3mf.py, check_3mf.py and release_audit.py itself. Titles, file names and descriptions are generic (no team/character/brand names, 'Cooler Cup' never 'Coozie').",
+  "Never overwrite a release; never write in the workflow folder (descriptions go in html_dir)."
+ ],
+ "steps": [
+  {
+   "id": "inputs",
+   "title": "Inputs: 3MFs, renders, hero, group",
+   "kind": "note",
+   "doc": ["section:Inputs from the user", "steps:1"],
+   "auto": "inputs",
+   "do": "Check the 3MF list above (wrong set -> python -I step.py var \"{out}\" files \"<a.3mf>;<b.3mf>\").\nRenders: the Renders workflow's <output>\\Drafts folder -> python -I step.py var \"{out}\" renders \"<folder>\". None yet -> make them first (Render_Workflow.md).\nHero: the user's choice, else pair_hero_logo / hero_cup_logo / hero_logo -> python -I step.py var \"{out}\" hero <file name>.\nCups: python -I step.py var \"{out}\" group <Teams|Characters>. Descriptions folder (default <input>\\Release; Cup Pipeline: <project>\\Release) -> var html_dir \"<folder>\".\nThen: python -I step.py done \"{out}\" --note \"<n files, printers, renders folder, hero>\""
+  },
+  {
+   "id": "look",
+   "title": "Look at the renders",
+   "kind": "note",
+   "doc": ["steps:2"],
+   "do": "Open EVERY *_logo.png in the renders folder. Same design, text and colors as the 3MF's plates? Describe only what is really in each image. Mismatch -> ASK.\nThen: python -I step.py done \"{out}\" --note \"<one line per image>\""
+  },
+  {
+   "id": "title",
+   "title": "ASK the user: title",
+   "kind": "ask",
+   "needs_var": "title",
+   "doc": ["steps:3"],
+   "do": "The user gave a title -> use it. Else ASK with 3 generic options (no team/character/brand names; cups end in 'Cooler Cup'; no printer, no 'Snap-In': step.py adds those). STOP and wait. (Cup Pipeline: the state file's Title, no stop.)\nAnswer -> python -I step.py var \"{out}\" title \"<title>\" then python -I step.py approve \"{out}\" --said \"<user's exact words>\""
+  },
+  {
+   "id": "description",
+   "title": "Write the description(s)",
+   "kind": "note",
+   "doc": ["steps:4", "section:Description template", "section:Brand details (use exactly)"],
+   "do": "Write {html} from the template (title first, what it is + colors, variants/lid, Plates: list, brand block + 5 links exactly). Only what is really in the file; no 'no supports'/'no AMS' unless the user said so.\nSnap-in files in the list ({has_snap}) -> also {html_snap}: title '<Title> - Snap-In Logo', one extra line (separate multi-color logo, prints flat, ironed, snaps into a pocket on the cup) and 'snap-in logo' in the plate list.\nShow the user the text (Cup Pipeline: put it in the end report). Then: python -I step.py done \"{out}\" --note \"description(s) written\""
+  },
+  {
+   "id": "release",
+   "title": "Release (clean_3mf + check)",
+   "kind": "release",
+   "doc": ["steps:5"],
+   "must": ["^RELEASE OK", "^RELEASED "],
+   "forbid": ["Traceback", "^REFUSED", "^ERROR", "RESULT: FAIL", "DISCREPANCIES:\\s*$"],
+   "keep": ["^WROTE", "^DISCREPANCIES", "^\\s+- ", "^RESULT", "^RELEASED", "^RELEASE "]
+  },
+  {
+   "id": "compare",
+   "title": "Compare with earlier releases",
+   "kind": "note",
+   "doc": ["steps:6"],
+   "show": ["release"],
+   "do": "Compare against earlier releases as step 6 says (designer + links, foreign names like animuL67, complete plate/object structure, e.g. cap and pins plates). Report every difference.\nThen: python -I step.py done \"{out}\" --note \"<differences or none>\""
+  },
+  {
+   "id": "audit",
+   "title": "Audit (cups)",
+   "kind": "audit",
+   "when": "cup",
+   "doc": ["steps:7"],
+   "must": ["^AUDIT PASS"],
+   "forbid": ["^AUDIT FAIL", "^FAIL ", "Traceback"],
+   "keep": ["^OK ", "^WARN", "^FAIL", "^AUDIT"]
+  },
+  {
+   "id": "report",
+   "title": "Report + log row",
+   "kind": "note",
+   "doc": ["steps:8"],
+   "show": ["release", "audit"],
+   "do": "Report: output paths, title, description text, number of pictures, discrepancies (none), the AUDIT line. Release log row (Date | File | Pictures) in your report; you may NOT write in the workflow folder.\nThen: python -I step.py done \"{out}\" --note \"<the log row>\""
+  }
+ ]
+}

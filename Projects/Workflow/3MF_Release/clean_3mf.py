@@ -62,11 +62,17 @@ with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
             t = re.sub(r'\s*<metadata name="([^"]+)">[^<]*</metadata>', lambda m: "" if m.group(1) in DROP_META else m.group(0), t)
             add = "\n ".join(f'<metadata name="{k}">{esc(v)}</metadata>' for k, v in SET_META.items())
             t = t.replace('<metadata name="Application">', add + '\n <metadata name="Application">', 1)
-            for k, f in THUMB_META.items(): t = re.sub(rf'(<metadata name="{k}">)[^<]*', rf"\g<1>/{THUMBS[f][0]}", t)
+            for k, f in THUMB_META.items():
+                if f'<metadata name="{k}">' in t: t = re.sub(rf'(<metadata name="{k}">)[^<]*', rf"\g<1>/{THUMBS[f][0]}", t)
+                else: t = t.replace('<metadata name="Application">', f'<metadata name="{k}">/{THUMBS[f][0]}</metadata>\n <metadata name="Application">', 1)  # never-saved source (tool-built): add it
             d = t.encode("utf8")
         elif n == "_rels/.rels":  # point file-browser + Bambu cover thumbnails at the hero, not the plate preview
             t = d.decode("utf8")
-            for typ, f in THUMB_RELS.items(): t = re.sub(rf'Target="[^"]*"(?=[^>]*Type="[^"]*{typ}")', f'Target="/{THUMBS[f][0]}"', t)
+            for typ, f in THUMB_RELS.items():
+                if re.search(rf'Type="[^"]*{typ}"', t): t = re.sub(rf'Target="[^"]*"(?=[^>]*Type="[^"]*{typ}")', f'Target="/{THUMBS[f][0]}"', t)
+                else:   # source has no thumbnail rel (tool-built, never saved in Bambu): add it
+                    ns = "http://schemas.openxmlformats.org/package/2006/relationships/" if typ.startswith("metadata") else "http://schemas.bambulab.com/package/2021/"
+                    t = t.replace("</Relationships>", f' <Relationship Target="/{THUMBS[f][0]}" Id="rel-thumb-{f}" Type="{ns}{typ}"/>\n</Relationships>', 1)
             d = t.encode("utf8")
         zi = zipfile.ZipInfo(n, i.date_time); zi.compress_type = zipfile.ZIP_DEFLATED
         zout.writestr(zi, d)  # fresh ZipInfo: writestr mutates the one it gets, which would break re-reading zin
