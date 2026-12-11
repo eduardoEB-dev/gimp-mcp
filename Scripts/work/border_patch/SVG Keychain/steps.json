@@ -1,0 +1,153 @@
+{
+ "name": "SVG Keychain",
+ "doc": "Project.md",
+ "sections": {"steps": "Steps", "rules": "User rules (do not break)"},
+ "root": "G:\\Blender\\blender-mcp\\Projects\\Keychain",
+ "input": {"var": "svg", "label": "SVG folder", "glob": "*.svg"},
+ "name_tpl": "{design}",
+ "settable_vars": ["printers", "title", "resaved"],
+ "vital_vars": ["printers", "title", "adi"],
+ "vars": {"base": "{design} Keychain"},
+ "facts": [
+  "One command builds + optimizes (ironing, printers, 0.2 nozzle copies). You never run keychain.py yourself: step.py does.",
+  "Re-run / variant after a build = a NEW version (new step.py init, next vN). Never --force."
+ ],
+ "steps": [
+  {
+   "id": "check",
+   "title": "Check the input",
+   "kind": "note",
+   "doc": ["steps:1", "section:Input"],
+   "auto": "list_svgs",
+   "do": "Look at the SVG list above and the set's _check.png / AllColors preview. Extra bits the user doesn't want -> python -I step.py set \"{out}\" --args \"--keep-main 25\". Defaults need no args.\nThen: python -I step.py done \"{out}\" --note \"<colors + hex, base color, extra bits?>\""
+  },
+  {
+   "id": "dryrun",
+   "title": "Dry run",
+   "kind": "run",
+   "doc": ["steps:2"],
+   "cmds": [["{wf}\\keychain.py", "{svg}", "--out-dir", "{out}", "--name", "{design}", "--dry-run", "{args}"]],
+   "must": ["^@@ probe ", "^@@ part .*nonmanifold 0", "dry run done"],
+   "forbid": ["^@@ probe .*(FAIL|BAD|ERROR)", "nonmanifold [1-9]", "^ERROR", "Traceback"],
+   "keep": ["^set:", "^art:", "^keychain:", "^keychain hole:", "^thin lines", "^0.2 nozzle", "WARNING", "^keep-main", "^merge", "probes"]
+  },
+  {
+   "id": "images",
+   "title": "Look at the images",
+   "kind": "note",
+   "doc": ["steps:3"],
+   "show": ["dryrun"],
+   "do": "Open {out}\\Images\\layout.png, preview_front.png, preview_angle.png. For EACH: tab on top + hole outside the art? magenta thin spots? every color there vs the source? Describe only what is really in the image. WARNING lines -> Fixing problems table (step.py set + back dryrun).\nThen: python -I step.py done \"{out}\" --note \"<one line per image>\""
+  },
+  {
+   "id": "ask_layout",
+   "title": "ASK the user: size, thin lines, printer",
+   "kind": "ask",
+   "needs_var": "printers",
+   "doc": ["steps:4"],
+   "show": ["dryrun"],
+   "do": "Ask the step-4 question with the RESULTS numbers (W x H x 4.0 mm, tab top, worst thin color %, 0.2 yes/no) and ASK WHICH PRINTER the customer has. Attach layout.png + preview_angle.png. Also ASK: border (a lip of plate sticking out past the art's own outline, --border mm)? Default NONE (--border 0): most art already has its own outline. Only add it if the user says so. STOP and wait.\nUser answers -> python -I step.py var \"{out}\" printers <X2D,A1mini | P1S | ...> then python -I step.py approve \"{out}\" --said \"<user's exact words>\"\nChanges -> python -I step.py set \"{out}\" --args \"..\" [--user-ok \"<their words>\"] then python -I step.py back \"{out}\" dryrun"
+  },
+  {
+   "id": "build",
+   "title": "Build + optimize",
+   "kind": "run",
+   "doc": ["steps:5"],
+   "cmds": [["{wf}\\keychain.py", "{svg}", "--out-dir", "{out}", "--name", "{design}", "--printers", "{printers}", "{args}"]],
+   "must": ["^@@ part .*nonmanifold 0", "IRONING OK, .*PASS", "check_3mf RESULT: PASS \\(0 FAIL, 0 WARN\\)", "^WROTE ", "^filaments:"],
+   "forbid": ["^@@ probe .*(FAIL|BAD|ERROR)", "nonmanifold [1-9]", "^ERROR", "Traceback", "validation FAIL", "check_3mf (RESULT: FAIL|failed)"],
+   "keep": ["^keychain:", "^0.2 nozzle", "IRONING OK", "check_3mf", "^WROTE", "^filaments:", "A1MINI SKIP", "^SKIP"]
+  },
+  {
+   "id": "report",
+   "title": "Report back",
+   "kind": "note",
+   "doc": ["steps:6"],
+   "show": ["build"],
+   "do": "Write the step-6 report (numbers in RESULTS). Then: python -I step.py done \"{out}\" --note \"report sent\""
+  },
+  {
+   "id": "bambu",
+   "title": "STOP: user Bambu check",
+   "kind": "ask",
+   "doc": ["steps:7"],
+   "do": "Ask the user to do the step-7 Bambu check on the 3MFs in {out}. STOP and wait.\nOK -> python -I step.py approve \"{out}\" --said \"<user's exact words>\"\nUser re-saved a file -> python -I step.py var \"{out}\" resaved \"<full path>\" first, then approve.\nProblems -> ASK what to change; a change = new version (new init)."
+  },
+  {
+   "id": "validate",
+   "title": "Validate the 3MFs",
+   "kind": "validate",
+   "doc": [],
+   "must": ["^VALIDATED .*PASS"],
+   "forbid": ["^VALIDATED .*FAIL", "Traceback"],
+   "keep": ["^VALIDATED"]
+  },
+  {
+   "id": "renders_spec",
+   "title": "Render spec (thumb)",
+   "kind": "rspec",
+   "doc": ["steps:8"],
+   "must": ["^SPEC OK"],
+   "forbid": ["^ERROR"],
+   "keep": ["^SPEC"]
+  },
+  {
+   "id": "renders_test",
+   "title": "Test thumb render",
+   "kind": "rtest",
+   "doc": [],
+   "must": ["^SHEET", "^IMGCHECK PASS"],
+   "forbid": ["Traceback", "failed", "no color for", "^IMG BLANK", "^IMGCHECK FAIL"],
+   "keep": ["^parts:", "^SHEET", "^IMG BLANK", "^IMGCHECK"]
+  },
+  {
+   "id": "renders_ok",
+   "title": "ASK the user: thumb OK?",
+   "kind": "ask",
+   "doc": [],
+   "show": ["renders_test"],
+   "do": "Look at {adi}\\Renders\\test\\thumb.png (colors right, keychain framed, nothing cropped), show it to the user. STOP and wait.\nOK -> python -I step.py approve \"{out}\" --said \"<user's exact words>\"\nChanges -> ASK what to change; edit {adi}\\spec.json (frame_mm, az, el, exposure) then python -I step.py back \"{out}\" renders_test"
+  },
+  {
+   "id": "renders_final",
+   "title": "Final thumb render",
+   "kind": "rfinal",
+   "doc": [],
+   "must": ["^RENDERED", "^IMGCHECK PASS.*\\n(?:.*\\n)*.*^IMGCHECK PASS"],
+   "forbid": ["Traceback", "failed", "^IMG BLANK", "^IMGCHECK FAIL"],
+   "keep": ["^RENDERED", "^SHEET", "^IMG BLANK", "^IMGCHECK"]
+  },
+  {
+   "id": "title",
+   "title": "ASK the user: release title",
+   "kind": "ask",
+   "needs_var": "title",
+   "doc": [],
+   "do": "ASK the user for the release title (generic by rule, e.g. 'Baseball Badge Keychain'; the customer's own logo name only if the user says so; never 'Grinch'). STOP and wait.\nUser answers -> python -I step.py var \"{out}\" title \"<title>\" then python -I step.py approve \"{out}\" --said \"<user's exact words>\""
+  },
+  {
+   "id": "description",
+   "title": "Write the release description",
+   "kind": "note",
+   "doc": [],
+   "do": "Write the HTML description to {html} (create the Release folder). Copy the layout of G:\\Blender\\blender-mcp\\Projects\\Keychain\\BushLeague\\v1\\Release\\bush_league_keychain.html (read it): title, one line what it is + size W x H x 4 mm + colors, how it prints (face up, one piece, N filaments, ironing, printer {printers}, nozzle), plates, then the TryCatch Designs block + links unchanged.\nThen: python -I step.py done \"{out}\" --note \"description written\""
+  },
+  {
+   "id": "release",
+   "title": "Release 3MFs",
+   "kind": "release",
+   "doc": [],
+   "must": ["DISCREPANCIES: none", "RESULT: PASS \\(0 FAIL", "^RELEASED "],
+   "forbid": ["Traceback", "^REFUSED", "DISCREPANCIES:\\s*$", "RESULT: FAIL", "^ERROR"],
+   "keep": ["^WROTE", "^DISCREPANCIES", "^RESULT", "^RELEASED", "PASS$"]
+  },
+  {
+   "id": "log",
+   "title": "Log + project status",
+   "kind": "note",
+   "doc": ["steps:9"],
+   "show": ["build", "release"],
+   "do": "You may NOT write in Workflows\\. Put the Log row (markdown table row) in your report for the user. Update G:\\Blender\\blender-mcp\\Projects\\Keychain\\Project.md Current part / Next yourself. Then: python -I step.py done \"{out}\" --note \"<the log row>\""
+  }
+ ]
+}

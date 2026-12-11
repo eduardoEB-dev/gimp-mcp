@@ -1,0 +1,386 @@
+{
+ "name": "SVG Sanitizer Holder",
+ "doc": "Project.md",
+ "sections": {"steps": "Steps", "rules": "User rules (do not break)"},
+ "root": "G:\\Blender\\blender-mcp\\Projects\\SanitizerHolder",
+ "input": {"var": "svg", "label": "SVG folder", "glob": "*.svg"},
+ "name_tpl": "{design}_v{n}",
+ "settable_vars": ["theme"],
+ "vars": {
+  "base": "{name} Sanitizer Holder",
+  "adi": "{root}\\Ad Images\\{design}",
+  "prep": "G:\\gimp-mcp\\Scripts\\prep_holder_render.py",
+  "runblend": "G:\\gimp-mcp\\Projects\\Workflow\\Renders\\run_blend.py"
+ },
+ "facts": [
+  "Biscuits are the default joint: the BUILD 3MF already has the slots + a 'Biscuits' part on the casing plate (pins only with --joint pins). They lock side-to-side only: glue with the casing open end lined up with the face edge.",
+  "Assembly: glue the 2 biscuits into the casing slots, glue the face on (cap end at the face edge); slide the PocketBac in cap first, push out via the thumb hole.",
+  "If layout.png and preview_front.png disagree, trust preview_front.png."
+ ],
+ "steps": [
+  {
+   "id": "check",
+   "title": "Check the input",
+   "kind": "note",
+   "doc": [
+    "steps:1",
+    "section:Input",
+    "section:The model:Outline"
+   ],
+   "auto": "list_svgs",
+   "do": "Look at the SVG list + colors below. Decide the build args: --outline <keyline color> (ASK if not obvious), --keep-main N only if there are extra bits, --cap down. Save them: python -I step.py set \"{out}\" --args \"--outline <C> --cap down\". Then: python -I step.py done \"{out}\" --note \"<colors + hex, outline choice, why>\""
+  },
+  {
+   "id": "dryrun",
+   "title": "Dry run",
+   "kind": "run",
+   "doc": [
+    "steps:2"
+   ],
+   "cmds": [
+    [
+     "{wf}\\sanitizer_holder.py",
+     "{svg}",
+     "--dry-run",
+     "{args}",
+     "--out-dir",
+     "{out}",
+     "--name",
+     "{name}"
+    ]
+   ],
+   "must": [
+    "^@@ probe ",
+    "^@@ part .*nonmanifold 0",
+    "dry run done"
+   ],
+   "forbid": [
+    "^@@ probe .*(FAIL|BAD|ERROR)",
+    "nonmanifold [1-9]",
+    "^ERROR",
+    "Traceback"
+   ],
+   "flags": [
+    {
+     "re": "^face: ([0-9.]+) x",
+     "gt": 80,
+     "msg": "FACE WIDER THAN 80 mm: step 4 MUST offer options a/b/c (flat base / big face / normal + casing showing). Never pick for the user."
+    },
+    {
+     "re": "shows ([0-9.]+) mm2 from the front",
+     "gt": 10,
+     "msg": "CASING SHOWS > 10 mm2: tell the user in step 4."
+    }
+   ],
+   "keep": [
+    "^art:",
+    "^casing:",
+    "^pins:",
+    "^face:",
+    "^keychain hole:",
+    "probes",
+    "WARNING"
+   ]
+  },
+  {
+   "id": "images",
+   "title": "Look at the images",
+   "kind": "note",
+   "doc": [
+    "steps:3"
+   ],
+   "do": "Open each image in {out}\\Images and answer for EACH: what color is the face plate, the outline/keyline, the letters/art? Does the size match RESULTS (face W x H)? Casing hidden? Describe only what is really in the image (no biscuits exist yet: they come after optimize). Any FLAG in RESULTS must go into your note. Then: python -I step.py done \"{out}\" --note \"<one line per image>\"",
+   "show": [
+    "dryrun"
+   ]
+  },
+  {
+   "id": "ask_layout",
+   "title": "ASK the user: size + layout",
+   "kind": "ask",
+   "doc": [
+    "steps:4",
+    "steps:5"
+   ],
+   "do": "Ask the user the step-4 question with layout.png + preview_front.png + preview_product.png from {out}\\Images, and the numbers from RESULTS (face W x H, casing mm2; any !!! FLAG means offer a/b/c). Also ASK: border (a lip of plate sticking out past the art's own outline, --border mm)? Default NONE (--border 0): most art already has its own outline. Only add it if the user says so. STOP and wait.\nUser approves -> python -I step.py approve \"{out}\" --said \"<user's exact words>\"\nUser wants changes -> python -I step.py set \"{out}\" --args \"<new args>\" then python -I step.py back \"{out}\" dryrun",
+   "show": [
+    "dryrun"
+   ]
+  },
+  {
+   "id": "build",
+   "title": "Build",
+   "kind": "run",
+   "doc": [
+    "steps:6"
+   ],
+   "cmds": [
+    [
+     "{wf}\\sanitizer_holder.py",
+     "{svg}",
+     "{args}",
+     "--out-dir",
+     "{out}",
+     "--name",
+     "{name}",
+     "--force"
+    ]
+   ],
+   "must": [
+    "^@@ part .*nonmanifold 0",
+    "plate 1:",
+    "plate 2:",
+    "3MF validation PASS",
+    "wrote .*Sanitizer Holder\\.3mf"
+   ],
+   "forbid": [
+    "^@@ probe .*(FAIL|BAD|ERROR)",
+    "nonmanifold [1-9]",
+    "^ERROR",
+    "Traceback"
+   ],
+   "keep": [
+    "^face:",
+    "^casing:",
+    "^pins:",
+    "plate 1:",
+    "plate 2:",
+    "3MF validation",
+    "^wrote",
+    "^biscuits:"
+   ]
+  },
+  {
+   "id": "report",
+   "title": "Report back",
+   "kind": "note",
+   "doc": [
+    "steps:7"
+   ],
+   "do": "Write the step-7 report to the user (numbers are in RESULTS). Joint = biscuits (2 x 26 x 4.8 x 2 on the casing plate) unless the args say --joint pins. Then: python -I step.py done \"{out}\" --note \"report sent\"",
+   "show": [
+    "build"
+   ]
+  },
+  {
+   "id": "bambu",
+   "title": "STOP: user Bambu check + save Colors.3mf",
+   "kind": "wait_file",
+   "doc": [
+    "steps:8",
+    "rules:10"
+   ],
+   "file": "{base} - Colors.3mf",
+   "do": "Tell the user: open {out}\\{base}.3mf in Bambu, do the step-8 check, set colors, save as {out}\\{base} - Colors.3mf. STOP and wait.\nWhen the user says it is saved: python -I step.py run \"{out}\"",
+   "cmds": [
+    [
+     "{wf}\\..\\SVG Can Opener\\validate_3mf.py",
+     "{out}\\{base} - Colors.3mf"
+    ]
+   ],
+   "must": [
+    "PASS"
+   ],
+   "forbid": [
+    "FAIL",
+    "Traceback"
+   ],
+   "newer_than": "{base}.3mf"
+  },
+  {
+   "id": "optimize",
+   "title": "Optimize (ironing)",
+   "kind": "run",
+   "doc": [
+    "steps:9"
+   ],
+   "cmds": [
+    [
+     "{wf}\\holder_optimize.py",
+     "{out}\\{base} - Colors.3mf"
+    ],
+    [
+     "{wf}\\holder_optimize.py",
+     "{out}\\{base} - Colors.3mf",
+     "--apply"
+    ]
+   ],
+   "must": [
+    "DRY OK",
+    "IRONING OK",
+    "3MF validation PASS",
+    "WROTE "
+   ],
+   "forbid": [
+    "FAIL",
+    "Traceback",
+    "^ERROR"
+   ],
+   "keep": [
+    "^FACE",
+    "^CASING",
+    "^FILAMENTS",
+    "IRONING OK",
+    "3MF validation",
+    "^WROTE",
+    "A1MINI SKIP"
+   ]
+  },
+  {
+   "id": "renders_theme",
+   "title": "ASK the user: render background",
+   "kind": "ask",
+   "doc": [
+    "steps:10"
+   ],
+   "needs_var": "theme",
+   "do": "Ad renders go to {adi} (fixed, never ask). ASK the user which background theme; list the themes from the Backgrounds table in G:\\gimp-mcp\\Projects\\Workflow\\Renders\\Render_Workflow.md (holders so far: tabletop). STOP and wait.\nUser answers -> python -I step.py var \"{out}\" theme <theme> then python -I step.py approve \"{out}\" --said \"<user's exact words>\""
+  },
+  {
+   "id": "renders_prep",
+   "title": "Render prep (assembled scenes)",
+   "kind": "run",
+   "doc": [],
+   "cmds": [
+    [
+     "{prep}",
+     "{out}",
+     "--theme",
+     "{theme}"
+    ],
+    [
+     "{prep}",
+     "{out}",
+     "--theme",
+     "{theme}",
+     "--apply"
+    ]
+   ],
+   "must": [
+    "DRY OK",
+    "ASSIGN ok",
+    "^DONE"
+   ],
+   "forbid": [
+    "^ERROR",
+    "Traceback"
+   ],
+   "keep": [
+    "^SOURCE",
+    "^PARTS",
+    "^BOTTLE",
+    "^ASSIGN",
+    "^WROTE"
+   ]
+  },
+  {
+   "id": "renders_test",
+   "title": "Test renders (contact sheets)",
+   "kind": "run",
+   "doc": [],
+   "cmds": [
+    [
+     "{runblend}",
+     "{adi}\\render_views.blend",
+     "{out}\\{base} - Optimized.3mf",
+     "{adi}\\Views",
+     "--spec",
+     "{adi}\\spec_views.json",
+     "--test"
+    ],
+    [
+     "{runblend}",
+     "{adi}\\render_pair.blend",
+     "{out}\\{base} - Optimized.3mf",
+     "{adi}\\Pair",
+     "--spec",
+     "{adi}\\spec_pair.json",
+     "--test"
+    ],
+    ["{runner}\\img_check.py", "{adi}\\Views\\Renders\\test"],
+    ["{runner}\\img_check.py", "{adi}\\Pair\\Renders\\test"]
+   ],
+   "must": [
+    "^SHEET",
+    "^IMGCHECK PASS"
+   ],
+   "forbid": [
+    "Traceback",
+    "failed",
+    "no color for",
+    "^IMG BLANK",
+    "^IMGCHECK FAIL"
+   ],
+   "keep": [
+    "^parts:",
+    "^SHEET",
+    "^IMG BLANK",
+    "^IMGCHECK"
+   ]
+  },
+  {
+   "id": "renders_ok",
+   "title": "ASK the user: test renders OK?",
+   "kind": "ask",
+   "doc": [],
+   "show": [
+    "renders_test"
+   ],
+   "do": "Show the user both contact sheets: {adi}\\Views\\Renders\\test\\contact_sheet.png and {adi}\\Pair\\Renders\\test\\contact_sheet.png. Ask: colors right (navy art, white plate/casing), holder framed well? STOP and wait.\nOK -> python -I step.py approve \"{out}\" --said \"<user's exact words>\"\nChanges -> ASK the user what to change; theme change: step.py var + step.py back \"{out}\" renders_prep (delete nothing yourself: ask the user to clear {adi} first)."
+  },
+  {
+   "id": "renders_final",
+   "title": "Final renders",
+   "kind": "run",
+   "doc": [],
+   "cmds": [
+    [
+     "{runblend}",
+     "{adi}\\render_views.blend",
+     "{out}\\{base} - Optimized.3mf",
+     "{adi}\\Views",
+     "--spec",
+     "{adi}\\spec_views.json"
+    ],
+    [
+     "{runblend}",
+     "{adi}\\render_pair.blend",
+     "{out}\\{base} - Optimized.3mf",
+     "{adi}\\Pair",
+     "--spec",
+     "{adi}\\spec_pair.json"
+    ],
+    ["{runner}\\img_check.py", "{adi}\\Views\\Drafts", "--glob", "*_logo.png", "--max-age-min", "60"],
+    ["{runner}\\img_check.py", "{adi}\\Pair\\Drafts", "--glob", "*_logo.png", "--max-age-min", "60"],
+    ["{runner}\\img_check.py", "{adi}\\Views\\Renders\\layers", "--glob", "*_fg.png", "--fg", "--max-age-min", "60"],
+    ["{runner}\\img_check.py", "{adi}\\Pair\\Renders\\layers", "--glob", "*_fg.png", "--fg", "--max-age-min", "60"]
+   ],
+   "must": [
+    "^RENDERED",
+    "^SHEET",
+    "^IMGCHECK PASS"
+   ],
+   "forbid": [
+    "Traceback",
+    "failed",
+    "^IMG BLANK",
+    "^IMGCHECK FAIL"
+   ],
+   "keep": [
+    "^RENDERED",
+    "^SHEET",
+    "^IMG BLANK",
+    "^IMGCHECK"
+   ]
+  },
+  {
+   "id": "log",
+   "title": "Log + project status",
+   "kind": "note",
+   "doc": [
+    "steps:11"
+   ],
+   "do": "You may NOT write in Workflows\\. Put the log row (markdown table row) in your report for the user. Update G:\\Blender\\blender-mcp\\Projects\\SanitizerHolder\\Project.md Current part / Next yourself. Then: python -I step.py done \"{out}\" --note \"<the log row>\""
+  }
+ ]
+}
