@@ -55,6 +55,19 @@ md = lid.modifiers.new("b", 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.solver =
 bpy.context.view_layer.objects.active = lid; bpy.ops.object.modifier_apply(modifier="b")
 bpy.data.objects.remove(cut)
 objs = [lid] + parts
+for o in objs:
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method='BEAUTY', ngon_method='BEAUTY')
+    for _ in range(5):
+        if not any(f.calc_area() < 1e-12 for f in bm.faces):
+            break
+        bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges[:])
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3],
+                              quad_method='BEAUTY', ngon_method='BEAUTY')
+    print(f"  lid {o.name}: zero-area left {sum(f.calc_area() < 1e-12 for f in bm.faces)}")
+    bm.to_mesh(o.data)
+    bm.free()
 for o in objs: report(o)
 write_indexed_mesh(os.path.join(WORK, "Work", f"{NAME}_lid_mesh.json"), objs)
 stl = os.path.join(WORK, "STL")
@@ -72,3 +85,4 @@ scn.render.filepath = os.path.join(WORK, "Images", "preview_lid.png"); bpy.ops.r
 
 sel(objs); bpy.ops.object.join()
 sel([lid]); bpy.ops.wm.stl_export(filepath=os.path.join(stl, f"{NAME} Lid.stl"), export_selected_objects=True)
+

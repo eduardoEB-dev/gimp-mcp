@@ -1,0 +1,134 @@
+{
+ "name": "SVG Cup Append",
+ "doc": "SVG_Cup_Append_Workflow.md",
+ "sections": {"steps": "Steps", "rules": ""},
+ "root": "G:\\Blender\\blender-mcp\\Projects\\NewCupProject\\Drafts",
+ "input": {"var": "layers", "label": "Layer set (cup art)", "glob": "layers.json"},
+ "out_tpl": "{root}\\{design}\\StepRuns\\Append_v{n}",
+ "name_tpl": "{design}",
+ "settable_vars": ["lid", "lid_args", "redo"],
+ "vital_vars": ["final", "work"],
+ "facts": [
+  "Src is always the plain cup base; step.py passes it, --work and --dry-run itself. Everything stays in Drafts\\<Name>\\, never Final\\.",
+  "Never --force. A redo moves the old files to Drafts\\<Name>\\old\\vN (prep step, user OK), nothing is deleted."
+ ],
+ "steps": [
+  {
+   "id": "check",
+   "title": "Check the inputs",
+   "kind": "note",
+   "doc": ["steps:1", "steps:3"],
+   "auto": "layers",
+   "do": "Open the layer set's _check.png: every color there, no background? Outline = the default above unless another color separates the others (then python -I step.py set \"{out}\" --args \"--outline <Color>\"; unclear -> ASK).\nLid art too (the user asked for it, or the Cup Pipeline has a lid set) -> python -I step.py var \"{out}\" lid \"<lid layer set folder>\". Cup only -> nothing.\nThen: python -I step.py done \"{out}\" --note \"<colors, outline, cup only / lid set>\""
+  },
+  {
+   "id": "prep",
+   "title": "Prepare the Drafts folder",
+   "kind": "prep",
+   "doc": ["steps:2"],
+   "must": ["^PREP OK"],
+   "forbid": ["^ERROR", "Traceback"],
+   "keep": ["^PREP", "^MOVED"]
+  },
+  {
+   "id": "cup_dry",
+   "title": "Cup dry run",
+   "kind": "cup_dry",
+   "doc": ["steps:4"],
+   "must": ["^cup art: ", "^cup relief r ", "^dry run: previews in"],
+   "forbid": ["^ERROR", "Traceback", "nonmanifold [1-9]"],
+   "keep": ["^cup: ", "^cup art: ", "^\\S+: raise", "^cup relief r", "^NOTE", "^WARNING", "nonmanifold"]
+  },
+  {
+   "id": "cup_look",
+   "title": "Look at the cup previews",
+   "kind": "note",
+   "doc": ["steps:5", "section:Fixing problems"],
+   "show": ["cup_dry"],
+   "do": "Open {work}\\Images\\preview.png and preview_angle.png (this run). Check: art on the smooth front, a visible gap to the grip ribs on BOTH sides, clear of the spigot recess and rim, every color there, nothing missing. Describe only what is really in the image.\nArt touching/covering the ribs -> guided: ASK the user; Cup Pipeline autopilot: python -I step.py set \"{out}\" --args \"--width-mm 54\" then python -I step.py back \"{out}\" cup_dry.\nColor piece missing -> Fixing problems table (step.py set + back cup_dry).\nOK -> python -I step.py done \"{out}\" --note \"<what each preview shows>\""
+  },
+  {
+   "id": "cup_write",
+   "title": "Write the cup 3MF",
+   "kind": "cup_write",
+   "doc": ["steps:6"],
+   "must": ["^cup art: ", "3MF validation PASS", "^wrote "],
+   "forbid": ["^ERROR", "Traceback", "3MF validation (FAIL|ERROR)", "nonmanifold [1-9]"],
+   "keep": ["^cup art: ", "^cup relief r", "3MF validation", "^wrote "]
+  },
+  {
+   "id": "lid_best",
+   "title": "Lid dry run (best placement)",
+   "kind": "lid_best",
+   "when": "lid",
+   "doc": ["section:What it does (lid, `--target lid` or `both`)"],
+   "must": ["lid options", "^lid art ", "^dry run: previews in"],
+   "forbid": ["^ERROR", "Traceback"],
+   "keep": ["^lid: ", "face R", "^[0-9. ]+x[0-9. ]+mm\\s+--lid-place", "^lid art "]
+  },
+  {
+   "id": "lid_pick",
+   "title": "ASK the user: lid placement",
+   "kind": "ask",
+   "when": "lid",
+   "needs_var": "lid_args",
+   "doc": ["steps:4"],
+   "show": ["lid_best"],
+   "do": "Show the user the top 5 'lid options' rows above, {lidwork}\\Images\\preview_lid.png (biggest option) and a suggestion (biggest, or below --lid-rotate 0 for centered + upright). Art over the straw hole (--lid-place through) ONLY if the user said the hole may sit inside the art. STOP and wait.\nCup Pipeline autopilot: decide per its Autopilot table + Lid hole rule (no stop); --said \"autopilot: <what + why>\".\nAnswer -> python -I step.py var \"{out}\" lid_args \"--lid-place <mode> --lid-rotate <deg>\" then python -I step.py approve \"{out}\" --said \"<user's exact words>\""
+  },
+  {
+   "id": "lid_dry",
+   "title": "Lid dry run (chosen placement)",
+   "kind": "lid_dry",
+   "when": "lid",
+   "doc": [],
+   "must": ["^lid art ", "^dry run: previews in"],
+   "forbid": ["^ERROR", "Traceback", "nothing left on the lid"],
+   "keep": ["^lid art ", "^\\S+: \\d+ mm2"]
+  },
+  {
+   "id": "lid_ok",
+   "title": "ASK the user: lid preview OK?",
+   "kind": "ask",
+   "when": "lid",
+   "show": ["lid_dry"],
+   "doc": [],
+   "do": "Open {lidwork}\\Images\\preview_lid.png: art upright, straw hole on top, hole clear of the art (through: hole in the gap the user named, no feature cut). Show it to the user. STOP and wait.\nCup Pipeline autopilot: check it yourself, --said \"autopilot: <what you saw>\".\nOK -> python -I step.py approve \"{out}\" --said \"<user's exact words>\"\nOther placement -> python -I step.py var \"{out}\" lid_args \"..\" then python -I step.py back \"{out}\" lid_dry"
+  },
+  {
+   "id": "lid_write",
+   "title": "Write the Final (lid run)",
+   "kind": "lid_write",
+   "when": "lid",
+   "doc": [],
+   "must": ["^lid art ", "3MF validation PASS", "^wrote "],
+   "forbid": ["^ERROR", "Traceback", "3MF validation (FAIL|ERROR)"],
+   "keep": ["^lid art ", "^lid tris", "3MF validation", "^wrote "]
+  },
+  {
+   "id": "gates",
+   "title": "Gates: validation, cup art kept, STLs",
+   "kind": "gates",
+   "doc": [],
+   "must": ["^CUP TRIS .*PASS", "^STL PASS"],
+   "forbid": ["^ERROR", "Traceback", "3MF validation (FAIL|ERROR)", "FAIL"],
+   "keep": ["^--- ", "3MF validation", "^CUP TRIS", "^STL "]
+  },
+  {
+   "id": "report",
+   "title": "Report back",
+   "kind": "note",
+   "doc": ["steps:7", "steps:8"],
+   "show": ["cup_write", "lid_write", "gates"],
+   "do": "Write the step-7 report with the numbers above (Final path, validation, art size, mm from the cup bottom, heights per color, relief r; lid: mode, size, position) + the previews. Bambu check (step 8) = pending: the Paint step re-validates the saved file.\nNext workflow: SVG Cup Repair only if a gate failed, else SVG Cup Paint.\nThen: python -I step.py done \"{out}\" --note \"report sent\""
+  },
+  {
+   "id": "log",
+   "title": "Log row",
+   "kind": "note",
+   "doc": ["steps:9"],
+   "show": ["cup_write", "lid_write"],
+   "do": "You may NOT write in the workflow folder. Put the Log row (Date | Art | Output | Result) in your report. Then: python -I step.py done \"{out}\" --note \"<the log row>\""
+  }
+ ]
+}

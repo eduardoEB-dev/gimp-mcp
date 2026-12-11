@@ -18,6 +18,7 @@ Everything is in `G:\gimp-mcp\Projects\Workflow\SVG Cup Append\`. Run with `pyth
 
 | Tool | Use |
 |---|---|
+| `step.py` | **Step runner (start here):** `python -I step.py init "<layer set>" --design <Name>`, then follow each card (`next` / `run` / `done` / `approve`). Runs cup_append + gates itself; lid steps only after `step.py var <out> lid "<lid set>"`. State `Drafts\<Name>\StepRuns\Append_vN\` |
 | `cup_append.py` | Lays out the art, calls Blender, merges the meshes, and publishes the 3MF after validation passes |
 | `validate_3mf.py` | Checks the stored 3MF meshes directly using Python and NumPy. Use it again on any later Bambu save |
 | `cup_decal_blender.py` | Blender half for the cup (called by `cup_append.py`, not run by hand): wrap + extrude, STLs, previews |
@@ -63,7 +64,7 @@ The lid prints **face-down** on the bed, so the art is **inlaid flush**, not rai
 
 ## Snap-in logo (`cup_insert.py`, always: every cup also ships with a snap-in logo)
 
-The logo prints **flat on its own plate** (paint kept) and presses into a shallow pocket on the bare cup. Seated, it stands as high as the relief did. Input = a cup 3MF **with the relief, painted**: the `- Painted.3mf` (after SVG Cup Paint), never the unpainted Final or the plain base. The insert keeps the relief's paint; an unpainted src stops with `relief has no paint` (`--allow-unpainted` only if the user wants a one-color logo). Then run 3MF Print Optimize per printer on the Snap-In 3MF (the new logo plate needs it), then 3MF Release. Body paint (side stripes, colored ribs) is copied onto the pocketed cup (`body paint: kept on N of M cup tris`). Zero-area slivers left by old Bambu saves are welded away (`repaired N zero-area sliver(s)`): normal.
+With the step runner this runs inside the **SVG Cup Paint** `step.py` (after the Painted approval). The logo prints **flat on its own plate** (paint kept) and presses into a shallow pocket on the bare cup. Seated, it stands as high as the relief did. Input = a cup 3MF **with the relief, painted**: the `- Painted.3mf` (after SVG Cup Paint), never the unpainted Final or the plain base. The insert keeps the relief's paint; an unpainted src stops with `relief has no paint` (`--allow-unpainted` only if the user wants a one-color logo). Then run 3MF Print Optimize per printer on the Snap-In 3MF (the new logo plate needs it), then 3MF Release. Body paint (side stripes, colored ribs) is copied onto the pocketed cup (`body paint: kept on N of M cup tris`). Zero-area slivers left by old Bambu saves are welded away (`repaired N zero-area sliver(s)`): normal.
 
 ```
 python -I cup_insert.py "<relief cup.3mf>" "<out.3mf>" --name "<Name>" --work "G:\Blender\blender-mcp\Projects\NewCupProject\Drafts\<Name>\work\Insert" [--dry-run] [--force]
