@@ -1,0 +1,124 @@
+{
+ "name": "SVG Creation",
+ "doc": "SVG_Creation_Workflow.md",
+ "sections": {"steps": "Steps", "rules": "Agent rules (Qwen and other agents)"},
+ "input": {"var": "source", "label": "Source", "file": true},
+ "init_opts": ["project"],
+ "init_opts_optional": ["target"],
+ "out_tpl": "{project}\\StepRuns\\{design}",
+ "name_tpl": "{design}",
+ "settable_vars": ["clean_png"],
+ "vital_vars": ["target", "draft", "img"],
+ "facts": [
+  "One layer set per artwork (two artworks = two separate runs).",
+  "Approve from _check.png (look at it, show it). Never render SVGs yourself.",
+  "Tweak = same draft (step.py set + back build). New direction (other colors/crop/style) = new draft (step.py set + back setup)."
+ ],
+ "steps": [
+  {
+   "id": "setup",
+   "title": "Set up the project + draft folder",
+   "kind": "setup",
+   "doc": [],
+   "must": ["^DRAFT .*_v\\d+$"],
+   "forbid": ["^ERROR", "Traceback"],
+   "keep": ["^copied", "^created PROJECT", "^DRAFT"]
+  },
+  {
+   "id": "goal",
+   "title": "Fill PROJECT.md Goal",
+   "kind": "note",
+   "doc": ["steps:1"],
+   "do": "Fill the Goal section of {project}\\PROJECT.md (what it's for, size, colors, keep/drop) if it is empty. Never touch the Versions/Final rows here. Then: python -I step.py done \"{out}\" --note \"<goal in one line>\""
+  },
+  {
+   "id": "suggest",
+   "title": "List the source colors (--suggest)",
+   "kind": "suggest",
+   "doc": [],
+   "must": ["(subject:|shapes, canvas)"],
+   "forbid": ["Traceback", "^ERROR"],
+   "keep": ["^subject", "^#[0-9A-Fa-f]{6}", "^dropped", "shapes, canvas", "^warning"]
+  },
+  {
+   "id": "plan",
+   "title": "Plan: keep, palette, size, flags",
+   "kind": "note",
+   "doc": ["steps:2", "section:Rule: flat basics only (always)", "section:Standard cup front sizing:Size the visible"],
+   "auto": "source",
+   "show": ["suggest"],
+   "do": "Look at the source image yourself ({img}). Decide per the doc: what to keep, the flat palette (each color + every feature on it), the --bg mode, the size flag (SOURCE FACTS).\nNot obvious what belongs to the subject, or palette > 9 colors -> ASK the user first and STOP.\nSave the flags (flags only, no paths/--name/--debug): python -I step.py set \"{out}\" --args \"--colors \\\"Navy=#0D0F3C,White\\\" --bg <mode> --height-mm <size>\"\nThen: python -I step.py done \"{out}\" --note \"<palette: color = features; size; bg mode; why>\""
+  },
+  {
+   "id": "build",
+   "title": "Build the layers + checker",
+   "kind": "build",
+   "doc": ["steps:3"],
+   "must": ["^size [0-9.]+ x [0-9.]+ mm, \\d+ colors ->", "^preview ->"],
+   "forbid": ["Traceback", "^ERROR", "^!!"],
+   "keep": ["^subject", "<- (image|SVG) colors", "^flat:", "^size ", "^canvas ", "\\.svg\\s+#[0-9A-Fa-f]{6}", "^overlap", "^OK$", "^review flagged"]
+  },
+  {
+   "id": "check",
+   "title": "Check _labels.png + _check.png",
+   "kind": "note",
+   "doc": ["steps:4", "steps:6"],
+   "show": ["build"],
+   "do": "Open {draft}\\_check.png (and _labels.png if it exists) and compare with the source {img}: blue (empty) all round the subject, no backing/frame, every approved feature on the right layer, small details there, thin/sliver flags.\nWrong -> fix FLAGS via the Fixing problems table: python -I step.py set \"{out}\" --args \"..\" then python -I step.py back \"{out}\" build (same draft is overwritten). Max 2 rebuilds, then ASK.\nRight -> add ONE row to {project}\\PROJECT.md -> Versions table (under the existing table, never a new section): | {design}_vN | date | what | command |, command = {last_cmd}\nThen: python -I step.py done \"{out}\" --note \"<what you see in _check.png, per color>\""
+  },
+  {
+   "id": "audit_draft",
+   "title": "Audit (before showing the user)",
+   "kind": "run",
+   "doc": ["steps:8"],
+   "cmds": [["{wf}\\audit_set.py", "{project}", "--draft"]],
+   "must": ["^AUDIT PASS"],
+   "forbid": ["^FAIL", "Traceback"],
+   "keep": ["^FAIL", "^WARN", "^AUDIT"]
+  },
+  {
+   "id": "show",
+   "title": "ASK the user: approve the draft?",
+   "kind": "ask",
+   "doc": ["steps:5", "steps:6"],
+   "show": ["build", "audit_draft"],
+   "do": "Show the user: {draft}\\_check.png, the folder path, colors (+ features), size in mm, checker summary, audit WARNs (one sentence each). Ask: approve for Final? STOP and wait.\nApproved -> python -I step.py approve \"{out}\" --said \"<user's exact words>\"\nTweak -> python -I step.py set \"{out}\" --args \"..\" then python -I step.py back \"{out}\" build\nNew direction (other colors/crop/style) -> python -I step.py set ... then python -I step.py back \"{out}\" setup (new draft vN)"
+  },
+  {
+   "id": "finalize",
+   "title": "Finalize (copy to Final)",
+   "kind": "run",
+   "doc": ["steps:7"],
+   "cmds": [["{wf}\\new_project.py", "{project}", "--finalize", "{draft}"]],
+   "must": ["^final -> "],
+   "forbid": ["Traceback", "^ERROR"],
+   "keep": ["^final ->", "^previous final", "\\.(svg|json)$"]
+  },
+  {
+   "id": "final_note",
+   "title": "PROJECT.md Final note",
+   "kind": "note",
+   "doc": [],
+   "show": ["finalize"],
+   "do": "Check the finalize RESULTS list every <Name>_<Color>.svg + {design}_AllColors_preview.svg + layers.json (missing -> python -I step.py back \"{out}\" finalize; never hand-copy). Add one line under {project}\\PROJECT.md -> ## Final (the existing section): Final/{design}/... (from Drafts\\<draft>, approved <date>). Then: python -I step.py done \"{out}\" --note \"<the line>\""
+  },
+  {
+   "id": "audit_final",
+   "title": "Audit (after finalize)",
+   "kind": "run",
+   "doc": [],
+   "cmds": [["{wf}\\audit_set.py", "{project}"]],
+   "must": ["^AUDIT PASS"],
+   "forbid": ["^FAIL", "Traceback"],
+   "keep": ["^FAIL", "^WARN", "^AUDIT"]
+  },
+  {
+   "id": "report",
+   "title": "Report back",
+   "kind": "note",
+   "doc": ["steps:9"],
+   "show": ["build", "audit_final"],
+   "do": "Report to the user: Final path {project}\\Final\\{design}, files (one per color), size in mm, checker flags left as is, the audit output, and a Log row for SVG_Creation_Workflow.md (you may NOT write in the workflow folder: the row goes in your report). Then: python -I step.py done \"{out}\" --note \"report sent\""
+  }
+ ]
+}

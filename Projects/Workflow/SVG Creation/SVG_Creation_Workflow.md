@@ -2,6 +2,8 @@
 
 The user may give you this workflow folder and a project or `Images/` folder. Resolve the paths from the current workspace and inspect the artwork in `Images/` or the source file the user names. The goal is **one aligned SVG per print color**, suitable for adding the design to a 3D model such as the front of a cup. For cup placement and 3MF output, use the [SVG Cup Append workflow](../SVG%20Cup%20Append/SVG_Cup_Append_Workflow.md) when requested. In a planning pass, inspect the sources and propose a sample without writing files. **Cup Pipeline autopilot** (`Mode: autopilot` in `PIPELINE.md`, the default): the ASKs here are decided per the pipeline's **Autopilot** section; stop only where it says.
 
+**Product first.** The user named another product or workflow (keychain, holder, opener) → every cup/lid rule, size and question in this doc is void: never mention or ask about cups. `step.py init ... --target keychain` hides them from the cards.
+
 **Agent rules (every cup workflow; they apply the same when you get this doc alone, without the Cup Pipeline).**
 - **Never create, edit, move or delete anything in a workflow folder** (`G:\gimp-mcp\Projects\Workflow\`, `G:\Blender\blender-mcp\Projects\Workflows\`). Files you write (spec, description, notes) go in the project or output folder. Log rows go in your report; the user adds them.
 - **Only run this doc's tools**, as `python -I <tool>.py` shell commands. Never write your own scripts, never read a tool's `.py` to debug it, never hand-make or hand-edit SVGs, masks, `layers.json` or 3MFs. Wrong output → look the symptom up in this doc and change the flags. After **2 failed tries**, stop and **ASK** (show the command, its output and the check image).
@@ -34,6 +36,8 @@ The tools are beside this file in `Projects\Workflow\SVG Creation\`. Run them wi
 | `image_to_layers.py` | Image (PNG/JPG) → one SVG per color. Removes the background, smooths the edges, and makes the colors tile with no gaps or overlaps |
 | `svg_to_layers.py` | Existing SVG → one SVG per color, keeping the exact curves. Shapes on top cut away what's under them; strokes become filled shapes |
 | `check_layers.py` | Renders a layer set and reports parts too thin to print, tiny islands, overlaps and slivers. Writes `_check.png` |
+| `step.py` | **Qwen: step runner, the only command you type.** `python -I step.py init "<source>" --design <Name> --project "<project>"`, then follow each card (`next` / `run` / `done` / `approve`). Config `steps.json`, hooks `flow_hooks.py`, engine `G:\Blender\blender-mcp\Projects\Workflows\_runner\engine.py` |
+| `audit_set.py` | Final QA gate for a whole project (step 8). Must print `AUDIT PASS` before you report done |
 | `layers_common.py` | Shared code: color names, tracing, writing the layer set. `MAX_COLORS = 9` is the default SVG layer-set limit |
 | `examples/` | `lettering_from_logo_peanuts.py` (font copied from a logo image), `hand_tuned_layers_snoopy.py` (the original Snoopy script) |
 
@@ -51,6 +55,8 @@ The tools are beside this file in `Projects\Workflow\SVG Creation\`. Run them wi
 - **After 2 failed rebuilds:** stop and **ASK**. Show the `--suggest` output, the command and `_check.png`.
 - **`<project>` is always a full absolute path** (e.g. `G:\gimp-mcp\Projects\Texans`), never a bare name: a bare name lands in the workflow folder (`new_project.py` refuses it).
 - **One layer set per artwork.** Cup art and lid art are separate sets (`--next <Name>`, `--next <Name>Lid`), finalized to `<project>\Final\<Name>\` and `<project>\Final\<Name>Lid\`, never one inside the other.
+- **Audit before done:** `python -I audit_set.py "<project>"` must print `AUDIT PASS` before you show a draft for approval or report done (step 8). Paste its output in your report.
+- **Transparent PNG (RGBA, see-through corners) → `--bg alpha`, always.** Transparent pixels read as white, so `--bg color`/`outline` delete real white art (outlines, white letters) as background.
 - **Approve from `_check.png`** (look at it, show it to the user). Never try to render the SVGs yourself.
 - **Gate per set before finalizing:** its `layers.json` `source` is that set's image (cup art vs lid art), and its colors match the approved palette for that art.
 
@@ -129,8 +135,17 @@ Use this preset for **every cup art set**: Cup Pipeline runs, anything going to 
 6. **Iterate.** When the user asks for a tweak, **overwrite the same `_vN`**. Only make a new `_vN` for a new direction (different colors, a different crop or style). Add a row to `PROJECT.md` → Versions for each run, with the exact command.
 
 7. **Finalize** when the user approves: `python new_project.py "<project>" --finalize Drafts\<Name>_vN`. This copies the set to `Final\<Name>\`; an earlier final is kept as `_old_<timestamp>`. Note it in `PROJECT.md` → Final.
+   - **Only `--finalize` makes a Final folder.** Run it once per approved set. Never copy files into `Final\` by hand.
+   - **Each finalized set gets its own folder:** `Final\<Name>\` (e.g. `Final\SV\`, `Final\SVRound\`). Never put two sets in one folder, and never put files loose in `Final\`.
+   - **Final must hold the full set:** every color layer `<Name>_<Color>.svg`, **plus `<Name>_AllColors_preview.svg`** and `layers.json`. After the command, list `Final\<Name>\` and confirm each one is there. If any is missing, rerun `--finalize`; don't hand-copy.
 
-8. **Report back.** Final path, files (one per color), size in mm, and anything the checker flagged that was left as is.
+8. **Audit (QA gate, required).** `python -I audit_set.py "<project>"`. Run it before showing a draft for approval and again after finalizing. It checks: stray files in the workflow folder, every `Drafts\<Name>_vN` (files, preview, stale `_check.png`, stray SVGs, silhouette vs a transparent source), every `Final\<Name>\` (complete, identical to a draft), and the `PROJECT.md` Versions rows.
+   - **`AUDIT PASS`** is required before you report done. Paste the full audit output in your report.
+   - **Each `FAIL` line says its fix.** Do that fix, then rerun the audit. `silhouette ... art lost` or `background baked in` → the `--bg` mode is wrong (transparent PNG → `--bg alpha`).
+   - A FAIL you can't fix (e.g. a stray file in the workflow folder, which you may not delete) → **ASK** the user and show the line. Never edit the audit or skip it.
+   - `WARN` lines go in the report, each with one sentence on why it's OK or what you did.
+
+9. **Report back.** Final path, files (one per color), size in mm, anything the checker flagged that was left as is, and the audit output.
 
 ## Fixing problems (image input)
 
