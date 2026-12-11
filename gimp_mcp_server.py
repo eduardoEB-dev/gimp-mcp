@@ -2,7 +2,7 @@
 # GIMP MCP Server Plugin (GIMP 3.x)
 # Starts a socket server inside GIMP so gimp_mcp_client.py (the MCP server) can drive GIMP.
 #
-# Protocol: newline-delimited JSON over TCP 127.0.0.1:9876.
+# Protocol: newline-delimited JSON over TCP 127.0.0.1:9877.
 #   first line:  {"auth": "<token>"}\n  -- token is written to ~/.gimp_mcp_token on start
 #   request:  {"type": "...", "params": {...}}\n
 #   response: {"status": "success"|"error", ...}\n
@@ -25,7 +25,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 HOST = '127.0.0.1'
-PORT = 9876
+PORT = 9877
 TOKEN_FILE = Path.home() / '.gimp_mcp_token'
 
 
@@ -82,7 +82,7 @@ class MCPPlugin(Gimp.PlugIn):
         procedure = Gimp.ImageProcedure.new(self, name, Gimp.PDBProcType.PLUGIN, self.run, None)
         procedure.set_menu_label(_("Start MCP Server"))
         procedure.set_documentation(_("Starts an MCP server to control GIMP externally"),
-                                    _("Listens on 127.0.0.1:9876 for commands from the MCP bridge"),
+                                    _("Listens on 127.0.0.1:9877 for commands from the MCP bridge"),
                                     name)
         procedure.set_attribution("gimp-mcp", "gimp-mcp", "2025")
         procedure.set_sensitivity_mask(Gimp.ProcedureSensitivityMask.ALWAYS)

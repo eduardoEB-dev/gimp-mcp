@@ -4,7 +4,7 @@
 # dependencies = ["mcp>=1.2,<2"]
 # ///
 # GIMP MCP bridge: an MCP server (stdio) that forwards tool calls to the
-# gimp_mcp_server.py plug-in running inside GIMP on 127.0.0.1:9876.
+# gimp_mcp_server.py plug-in running inside GIMP on 127.0.0.1:9877.
 # Run with: uv run gimp_mcp_client.py
 
 import json
@@ -25,7 +25,7 @@ TOKEN_FILE = Path.home() / '.gimp_mcp_token'
 
 
 class GimpConnection:
-    def __init__(self, host='127.0.0.1', port=9876, timeout=120):
+    def __init__(self, host='127.0.0.1', port=9877, timeout=120):
         self.host = host
         self.port = port
         self.timeout = timeout
