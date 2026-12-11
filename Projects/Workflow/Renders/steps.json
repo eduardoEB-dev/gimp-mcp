@@ -1,0 +1,87 @@
+{
+ "name": "Renders",
+ "doc": "Render_Workflow.md",
+ "sections": {"steps": "Steps", "rules": "Core rule: it must look like a real 3D print"},
+ "input": {"var": "source", "label": "3MF", "file": true},
+ "init_opts": ["output"],
+ "out_tpl": "{output}",
+ "name_tpl": "{design}",
+ "uses_args": false,
+ "settable_vars": ["theme", "blend", "spec_file"],
+ "vital_vars": ["mode", "blend", "spec", "theme"],
+ "facts": [
+  "Cups: render the '- Painted.3mf' (not _optimized) unless the user names another file.",
+  "Spec files live in the output folder, never in the workflow folder. Never overwrite an old spec made for another 3MF: write spec_<x>.json + step.py var ... spec_file.",
+  "The test contact sheet is a STOP: wait for the user's OK before the final pass.",
+  "Multi-part product without an assembled .blend -> ASK before improvising."
+ ],
+ "steps": [
+  {
+   "id": "inputs",
+   "title": "Check the inputs + render mode",
+   "kind": "note",
+   "doc": ["section:Inputs from the user", "section:Assembled models from a .blend:run_blend.py", "section:Limits and known behavior:cooler-cup"],
+   "auto": "source",
+   "do": "Cooler cup (cup + cap + handle/pins/spigot) -> cup mode, nothing to set.\nAssembled multi-part model with a .blend -> python -I step.py var \"{out}\" blend \"<full path of the .blend>\"\nMulti-part with no .blend, or the 3MF looks wrong -> ASK and STOP.\nThen: python -I step.py done \"{out}\" --note \"<product, cup or blend mode, why>\""
+  },
+  {
+   "id": "theme",
+   "title": "ASK the user: background theme",
+   "kind": "ask",
+   "needs_var": "theme",
+   "doc": ["section:Optional spec file (JSON):| "],
+   "do": "Show the user the Backgrounds table above with ONE suggestion that matches the product (never christmas for non-holiday items). STOP and wait.\nUser answers -> python -I step.py var \"{out}\" theme <theme> then python -I step.py approve \"{out}\" --said \"<user's exact words>\""
+  },
+  {
+   "id": "spec",
+   "title": "Write / check the spec",
+   "kind": "spec",
+   "doc": [],
+   "must": ["^SPEC OK"],
+   "forbid": ["^ERROR"],
+   "keep": ["^SPEC"]
+  },
+  {
+   "id": "test",
+   "title": "Test pass (contact sheet)",
+   "kind": "render_test",
+   "doc": [],
+   "must": ["^SHEET", "^IMGCHECK PASS"],
+   "forbid": ["Traceback", "failed", "no color for", "^IMG BLANK", "^IMGCHECK FAIL"],
+   "keep": ["^cups:", "^shots:", "^parts:", "^SHEET", "^IMG BLANK", "^IMGCHECK"]
+  },
+  {
+   "id": "test_ok",
+   "title": "ASK the user: test renders OK?",
+   "kind": "ask",
+   "doc": ["steps:1"],
+   "show": ["test"],
+   "do": "Look at {out}\\Renders\\test\\contact_sheet.png yourself first (colors vs 3MF, cap text upright, nothing cropped, right cups/caps), then show it + the shot list to the user. STOP and wait.\nOK -> python -I step.py approve \"{out}\" --said \"<user's exact words>\"\nChanges -> edit the spec in the output folder ({spec}) with the keys from 'Optional spec file', then python -I step.py back \"{out}\" test. Theme change -> step.py var ... theme <t> + step.py back \"{out}\" spec (then fix the spec's theme)."
+  },
+  {
+   "id": "final",
+   "title": "Final pass",
+   "kind": "render_final",
+   "doc": ["steps:2"],
+   "must": ["^RENDERED", "^SHEET", "^IMGCHECK PASS.*\\n(?:.*\\n)*.*^IMGCHECK PASS"],
+   "forbid": ["Traceback", "failed", "^IMG BLANK", "^IMGCHECK FAIL"],
+   "keep": ["^RENDERED", "^SHEET", "^STALE", "^IMG BLANK", "^IMGCHECK"]
+  },
+  {
+   "id": "verify",
+   "title": "Verify the finals",
+   "kind": "note",
+   "doc": ["steps:3", "section:Core rule: it must look like a real 3D print"],
+   "show": ["final"],
+   "do": "Look at {out}\\Drafts\\contact_sheet.png and at least one full-size *_logo.png: product sharp, layer lines visible, logo clear of the product. Wrong -> edit the spec (layer_lines, logo, ...) + python -I step.py back \"{out}\" test. Right -> python -I step.py done \"{out}\" --note \"<what you see>\""
+  },
+  {
+   "id": "report",
+   "title": "Report back",
+   "kind": "note",
+   "doc": ["steps:4", "steps:5"],
+   "show": ["final"],
+   "do": "Report: paths ({out}\\Drafts\\*_logo.png, hero first), the shot list, STALE moves, anything odd, and a Release log row for Render_Workflow.md (you may NOT write in the workflow folder: the row goes in your report). Then: python -I step.py done \"{out}\" --note \"report sent\""
+  }
+ ]
+}

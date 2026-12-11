@@ -35,6 +35,7 @@ These are ads for 3D-printed models. Every render must read as a physical FDM pr
 
 | File | Role |
 |---|---|
+| `step.py` | **Qwen (standalone renders): step runner, the only command you type.** `python -I step.py init "<file.3mf>" --design <Name> --output "<output>"`, then follow each card. Gates every pass with `_runner\img_check.py` (blank/flat render, product missing). Config `steps.json`, hooks `flow_hooks.py`, engine `G:\Blender\blender-mcp\Projects\Workflows\_runner\engine.py` |
 | `run_renders.py` | **Entry point.** Extracts the 3MF, plans the shots, renders, composites and adds the logo. |
 | `extract_3mf.py` | Reads the 3MF: meshes, object extruders, painted triangles and filament colors. Classifies each object as cup, cap, handle, pin, spigot or other. |
 | `render_3mf.py` | Builds the cup rigs from the extracted 3MF and renders one shot and one layer per call. |
@@ -45,6 +46,21 @@ These are ads for 3D-printed models. Every render must read as a physical FDM pr
 | `brand.py` | Adds the logo card at the bottom right. Logo path and size are at the top of the file. `--pos tr\|tl\|bl` moves it, `--frac` resizes it (e.g. `--pos tr --frac 0.21` keeps it off a tall product). Photos get EXIF-rotated. |
 | `sharpen.py` | Real photos: sharpens a soft-focus bottom (e.g. couch under the Cat in the Hat balloon), feathered so the top is untouched. Run before `brand.py`. |
 | `make_assets.py` + `assets\` | Handle, pin and spigot geometry already assembled in the cup frame, taken from `New_Cup_Solid_Half_BLU.blend`. Re-run only if that hardware's design changes. |
+
+| `placement_check.py` | **Placement check, not ads** (see **Placement check** below). Sharp ortho renders on plain grey: 3MF paint/SVG modifier regions (e.g. white cross) on the print part + face parts from the `.blend`. |
+
+## Placement check (user asks "does X cover Y", "quick render to check placement")
+
+Not an ad: no theme, no DOF, no logo, no `step.py`. One command (Blender runs headless):
+```
+"C:\Program Files\Blender Foundation\Blender 5.1\blender.exe" -b --factory-startup --python placement_check.py -- "<file.3mf>" "<assembled.blend>" "<output>\Renders\<YYYY-MM-DD>_<topic>" [--print "Casing print" --assembled "Casing assembly"]
+```
+- 3MF object that has a `modifier_part` (SVG/text painted in another color) = print part. Rendered in its filament colors, paint = part ∩ modifier.
+- `--print` / `--assembled`: the same mesh in the .blend in print pose and in assembled pose. Script fits the map between them; `MAP ERR` must be ~0 (< 0.001). Other visible blend meshes = face parts, colored by 3MF part of same name.
+- Out: `front.png`, `front_no_face.png` (paint alone), `three_quarter.png`, `side_low.png`.
+- Check log: `PAINT <name> verts N`. N = 0 → modifier misses the part: **ASK**.
+- **Open `front.png` and `front_no_face.png` and look** before answering. Compare: is any paint hidden under the face in `front.png`?
+- Something the user names (cross, logo, text) isn't in the 3MF/blend parts → **ASK**, never guess what it is.
 
 Requirements: Blender 5.1 at `C:\Program Files\Blender Foundation\Blender 5.1\blender.exe` (NVIDIA OptiX GPU), and Python 3.11 with numpy and Pillow. Always run the Python scripts with `python -I`.
 
@@ -207,5 +223,6 @@ python -I run_blend.py "<model.blend>" "<file.3mf>" "<output>" --spec spec.json 
 | 2026-11-27 | Capibara Cooler Cup drafts v2 remake (repaired 3MF), tabletop theme, eight 2000 px shots, tiled text watermark 0.14 (spec `watermark`) applied to all drafts | `G:\gimp-mcp\Projects\Cup\Ad Images\Capibara\` |
 | 2026-11-27 | Woodstock Cooler Cup - Final - Painted.3mf: tabletop, 6 × 2000 px (hero_cup, front, left/right_profile, rear_angle, lid_detail), standard hardware (old spec's `source_hardware`/upright lid no longer apply), `cap_rot_deg` 0 (default 180 put the lid face upside down). Run by Qwen | `G:\gimp-mcp\Projects\Cup\Ad Images\Woodstock\` (spec_painted.json) |
 | 2026-11-27 | Spurs Color Cooler Cup - Final - Painted.3mf: 2 cup colors (pink `cup`, navy `cup_2`, both `cup.stl`, so `cups` set in spec), no `post_extract`, basketball theme, `court_hoop` false, auto pair plan, 8 × 2000 px. Run by Qwen | `G:\gimp-mcp\Projects\Cup\Ad Images\Spurs Color\` (spec_painted.json) |
+| 2026-12-02 | BushLeague Keychain P1S (`run_blend.py` with `Keychain\BushLeague\v1\BushLeague Keychain.blend` + P1S 3MF): flat 4 mm keychain, tabletop, one `extra_shots` "thumb" (az -15, el 55, frame_mm 115, exposure -0.3), `assign` per part (one 3MF object w/ parts). Default shots skipped (height 4 mm → framing too tight); `center_mm` pushed it off-center, left out. Run by Claude | `G:\gimp-mcp\Projects\Keychain\BushLeague\Ad Images\` (spec.json) |
 
 Add a row after each run.
