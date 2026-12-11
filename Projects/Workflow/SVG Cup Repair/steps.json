@@ -1,0 +1,59 @@
+{
+ "name": "SVG Cup Repair (diagnose + propose)",
+ "doc": "SVG_Cup_Repair_Workflow.md",
+ "sections": {"rules": "bold:Agent rules"},
+ "input": {"var": "src", "label": "Target (3MF or failed append's _cup_mesh.json)", "file": true},
+ "out_tpl": "{repair}\\v{n}",
+ "name_tpl": "{design}",
+ "uses_args": false,
+ "vital_vars": ["case", "painted"],
+ "facts": [
+  "Read-only until the user approves a fix. Never change the target, SVGs, layer sets or work JSON; never write a repaired 3MF here.",
+  "This step run replaces CHECKPOINT.md: after a compaction run python -I step.py next \"<out>\"."
+ ],
+ "steps": [
+  {
+   "id": "validate",
+   "title": "Validate the target",
+   "kind": "validate",
+   "doc": ["steps:1"],
+   "must": ["^VALIDATED"],
+   "forbid": ["Traceback"],
+   "keep": ["3MF validation", "^BAD MEMBERS", "^VALIDATE skipped", "^ERROR"]
+  },
+  {
+   "id": "diag",
+   "title": "Diagnose the bad mesh",
+   "kind": "diag",
+   "when": "bad",
+   "doc": ["steps:2"],
+   "must": ["^DIAGNOSED", "^diagnose: \\d+ bad"],
+   "forbid": ["Traceback", "^ERROR"],
+   "keep": ["tris, \\d+ shells", "^shell ", "^diagnose:", "^painted_tris"]
+  },
+  {
+   "id": "case",
+   "title": "Pick the case + find the append run",
+   "kind": "case",
+   "doc": ["steps:3", "steps:4"],
+   "must": ["^CASE "],
+   "forbid": ["Traceback"],
+   "keep": ["^CASE ", "^APPEND WORK", "^LOG ROW"]
+  },
+  {
+   "id": "propose",
+   "title": "STOP: report + proposed fix",
+   "kind": "ask",
+   "show": ["validate", "diag", "case"],
+   "doc": ["section:Fixes (only after approval)"],
+   "do": "Report to the user (doc 'Report contents'): target, member, validator line, painted tris, a table of bad shells (tris, volume, edge counts, bbox, verdict), CASE, measured vs hypothesis, the proposed fix + how it is verified, the work folder. STOP and wait. (Cup Pipeline autopilot: per its Autopilot table, row 3.)\nApproved -> python -I step.py approve \"{out}\" --said \"<user's exact words>\""
+  },
+  {
+   "id": "next",
+   "title": "Hand off the approved fix",
+   "kind": "note",
+   "doc": ["section:Verify every candidate"],
+   "do": "Case {case}: C1/B -> start a NEW SVG Cup Append step run (G:\\gimp-mcp\\Projects\\Workflow\\SVG Cup Append\\step.py init ..., its prep step moves the old files to old\\vN) with the Log row options. A/C2/E -> the fix script does not exist as a tool: tell the user to give this report to Claude (candidates go in {repair}, never over the target). D/F/CLEAN -> nothing to run.\nThen: python -I step.py done \"{out}\" --note \"<what happens next>\""
+  }
+ ]
+}

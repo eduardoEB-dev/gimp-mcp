@@ -1,0 +1,113 @@
+{
+ "name": "SVG Cup Paint (+ snap-in logo)",
+ "doc": "SVG_Cup_Paint_Workflow.md",
+ "sections": {"steps": "Steps", "rules": "bold:Cup rules"},
+ "root": "G:\\Blender\\blender-mcp\\Projects\\NewCupProject\\Drafts",
+ "input": {"var": "cup", "label": "Cup 3MF (Final/Repaired)", "file": true},
+ "out_tpl": "{root}\\{design}\\StepRuns\\Paint_v{n}",
+ "name_tpl": "{design}",
+ "settable_vars": ["body", "painted", "cup_color", "cup_extruder"],
+ "vital_vars": ["snap"],
+ "facts": [
+  "step.py runs cup_paint.py, validate_3mf.py and cup_insert.py itself. Never rerun paint once the user edited the Painted file.",
+  "Never --force, never overwrite: an existing Painted / Snap-In file = ASK the user."
+ ],
+ "steps": [
+  {
+   "id": "check",
+   "title": "Check the input",
+   "kind": "note",
+   "doc": [],
+   "auto": "info",
+   "do": "Input must be the Final (or Repaired) 3MF from SVG Cup Append. Body = White (#FFFFFF) unless the user's OWN message named another color: then python -I step.py var \"{out}\" body \"<hex>\".\nThen: python -I step.py done \"{out}\" --note \"<input, body color>\""
+  },
+  {
+   "id": "paint",
+   "title": "Paint",
+   "kind": "paint",
+   "doc": ["steps:1", "steps:2", "section:Printer"],
+   "must": ["^(cup|lid) art: ", "^(wrote |NEED FILAMENTS)"],
+   "forbid": ["Traceback", "^ERROR: (?!3MF has \\d+ filament slot)"],
+   "keep": ["^(cup|lid) art: ", "triangles -> slot", "^WARNING", "^painted ", "^wrote ", "^NEED FILAMENTS"]
+  },
+  {
+   "id": "add_fil",
+   "title": "STOP: user adds filaments in Bambu",
+   "kind": "ask",
+   "when": "need_fil",
+   "auto": "fil",
+   "doc": ["section:Printer"],
+   "do": "Copy the FILAMENT TABLE above into your message unchanged. ASK the user to open {cup} in Bambu Studio, pick the printer (more than 4 slots: X2D; else X2D or A1 mini), add a filament for each **ADD** row (any slot order, that hex), SAVE the same file, and tell you when done. (Cup Pipeline: this is autopilot stop 1.) STOP and wait.\nDone -> python -I step.py approve \"{out}\" --said \"<user's exact words>\"\nA1 mini but more than 4 -> ASK which colors share a slot, then python -I step.py set \"{out}\" --args \"--slots <Color>=<slot>\" and approve."
+  },
+  {
+   "id": "paint2",
+   "title": "Paint (after adding filaments)",
+   "kind": "paint2",
+   "when": "need_fil",
+   "doc": ["steps:1"],
+   "must": ["^(cup|lid) art: ", "^wrote "],
+   "forbid": ["Traceback", "^ERROR"],
+   "keep": ["^(cup|lid) art: ", "triangles -> slot", "^WARNING", "^painted ", "^wrote "]
+  },
+  {
+   "id": "validate",
+   "title": "Validate the Painted 3MF",
+   "kind": "validate",
+   "doc": ["steps:3"],
+   "must": ["3MF validation PASS"],
+   "forbid": ["3MF validation (FAIL|ERROR)", "^ERROR", "Traceback"],
+   "keep": ["3MF validation"]
+  },
+  {
+   "id": "approve",
+   "title": "STOP: user checks the paint + custom colors",
+   "kind": "ask",
+   "doc": ["steps:4"],
+   "show": ["paint", "paint2", "validate"],
+   "do": "Report: Painted path {painted}, the color -> slot lines above, any WARNING (wrong printer = Optimize converts it, never ask to switch), validator verdict. Remind: map each slot to the AMS spool.\nThen ASK the user to open the Painted 3MF in Bambu, check the paint (each color right, nothing missing, no bleed) and change any colors they want (cup, cap, art), SAVE and reply OK (+ new file name if Save As). (Cup Pipeline: autopilot stop 2.) STOP and wait.\nOK -> if Save As: python -I step.py var \"{out}\" painted \"<full path>\". Cup body changed -> python -I step.py var \"{out}\" cup_color <hex> (or cup on another slot: var cup_extruder <N>). Then python -I step.py approve \"{out}\" --said \"<user's exact words + their color changes>\"\nProblems in the paint -> ASK what to change (repaint only if the user did NOT edit the file yet)."
+  },
+  {
+   "id": "saved",
+   "title": "Validate the user's saved file + cup color",
+   "kind": "saved",
+   "doc": [],
+   "must": ["3MF validation PASS", "^SLOT1 OK"],
+   "forbid": ["3MF validation (FAIL|ERROR)", "^ERROR", "Traceback"],
+   "keep": ["3MF validation", "^filaments:", "^SLOT1"]
+  },
+  {
+   "id": "snap_dry",
+   "title": "Snap-in logo dry run",
+   "kind": "snap_dry",
+   "doc": ["section:Snap-in logo (`cup_insert.py`, always: every cup also ships with a snap-in logo)"],
+   "must": ["^insert: ", "^pocket: ", "wall under pocket min", "^dry run: previews in"],
+   "forbid": ["^ERROR", "Traceback"],
+   "keep": ["^cup: ", "^paint \\S+: insert", "^insert: ", "^pocket: ", "wall under pocket", "^body paint", "^repaired"]
+  },
+  {
+   "id": "snap_look",
+   "title": "Look at the snap-in previews",
+   "kind": "note",
+   "doc": [],
+   "show": ["snap_dry"],
+   "do": "Open {insert_work}\\Images\\preview_fit.png (logo seated on the cup), preview.png (bare cup: pocket outline only), preview_insert.png (flat logo). Every color on the insert? Describe only what is really in each image.\nWrong -> ASK the user with the images.\nOK -> python -I step.py done \"{out}\" --note \"<one line per image>\""
+  },
+  {
+   "id": "snap_write",
+   "title": "Write the snap-in 3MF",
+   "kind": "snap_write",
+   "doc": [],
+   "must": ["3MF validation PASS", "^wrote ", "^PAINTS .*OK"],
+   "forbid": ["^ERROR", "Traceback", "3MF validation (FAIL|ERROR)"],
+   "keep": ["^paint \\S+: insert", "^insert: ", "^pocket: ", "wall under pocket", "^plate \\d+ '", "3MF validation", "^wrote ", "^PAINTS"]
+  },
+  {
+   "id": "report",
+   "title": "Report + log row",
+   "kind": "note",
+   "doc": [],
+   "show": ["saved", "snap_write"],
+   "do": "Report: Painted path + color -> slot lines + the user's color changes; snap-in: out path, validation, insert size + thickness per paint, pocket size, wall under pocket, plate number/name, the 3 previews.\nNext: 3MF Print Optimize per printer on the Painted AND the Snap-In 3MF.\nLog rows (you may NOT write in the workflow folder): Paint row (Date | Cup | Result) in your report.\nThen: python -I step.py done \"{out}\" --note \"<the log row>\""
+  }
+ ]
+}

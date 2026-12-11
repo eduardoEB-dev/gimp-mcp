@@ -17,6 +17,8 @@
 
 Run from `G:\gimp-mcp\Projects\Workflow\SVG Cup Paint\` with `python -I` (3.11; needs `numpy scipy`). No Blender.
 
+**Step runner (start here):** `python -I step.py init "<cup Final.3mf>" --design <Name>`, then follow each card (`next` / `run` / `done` / `approve`). It runs paint, validation and the snap-in logo (`cup_insert.py`, SVG Cup Append folder) itself, with the two user stops (add filaments, Painted approval). State `Drafts\<Name>\StepRuns\Paint_vN\`.
+
 ```
 python -I cup_paint.py "<cup.3mf>" [--slots "White=2,Black=3"] [--body "#FFFFFF"] [--out "<out.3mf>"] [--force]
 ```

@@ -41,6 +41,8 @@ Next command: <exact command or "report to user and stop">
 
 Run from this folder (`G:\gimp-mcp\Projects\Workflow\SVG Cup Repair\`) with `python -I` (3.11 + numpy). The validator lives in the append folder. No Blender needed for steps 1–4.
 
+**Step runner (start here):** `python -I step.py init "<target 3MF or _cup_mesh.json>" --design <Name>`, then follow each card. It runs steps 1–4 (validate, diagnose, case pick, append run lookup) and stops for approval; its state (`<repair>\vN\Work\`) replaces CHECKPOINT.md. Fixes stay as below (C1/B = a new SVG Cup Append step run; A/C2/E = Claude).
+
 | Command | Output |
 |---|---|
 | `"..\SVG Cup Append\validate_3mf.py" "<file.3mf>"` | One line per mesh with defect counts, then `PASS` / `FAIL`. Exit 0 / 1 / 2 |
