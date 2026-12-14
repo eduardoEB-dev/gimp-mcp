@@ -9,7 +9,7 @@ def _src(v):
     return v.get("clean_png") or os.path.join(v["project"], "Images", os.path.basename(v["source"]))
 
 
-TARGETS = ("cup", "keychain", "holder", "opener", "other")
+TARGETS = ("cup", "keychain", "holder", "opener", "clicker", "other")
 CUP = re.compile(r"\b(cups?|lids?|NewCupProject)\b", re.I)
 
 
@@ -18,7 +18,7 @@ def not_cup(v): return v.get("target", "") not in ("", "cup")
 
 def infer_target(vs):
     p = (vs["source"] + "|" + vs["project"]).lower()
-    for key, t in (("keychain", "keychain"), ("sanitizerholder", "holder"), ("can opener", "opener")):
+    for key, t in (("keychain", "keychain"), ("sanitizerholder", "holder"), ("can opener", "opener"), ("clicker", "clicker")):
         if key in p: return t
     return ""
 

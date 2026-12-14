@@ -119,8 +119,18 @@ for n in names:
     blender(n, fg, samples, res, "fg"); blender(n, bg, samples, res, "bg")
     out = os.path.join(D["Renders/no_logo"], f"{n}.png")
     subprocess.run([sys.executable, "-I", os.path.join(HERE, "comp.py"), fg, bg, out], check=True); finals.append(out); print("RENDERED", n)
+fs = spec.get("features", True)  # hero copy + "WHAT YOU GET" panel (features.py); false = off, or a list of [icon, title, subtitle]
+if fs:
+    hn = spec.get("features_shot") or ("hero" if "hero" in names else names[0])
+    src = os.path.join(D["Renders/no_logo"], f"{hn}.png"); fo = os.path.join(D["Renders/no_logo"], f"{hn}_features.png")
+    if os.path.exists(src):
+        cmd = [sys.executable, "-I", os.path.join(HERE, "features.py"), src, fo]
+        if isinstance(fs, list):
+            ij = os.path.join(D["Work"], "features_items.json"); json.dump(fs, open(ij, "w", encoding="utf-8")); cmd += ["--items", ij]
+        subprocess.run(cmd, check=True); finals.append(fo); print("FEATURES", hn)
 if not a.only:  # full run: drafts from older runs whose shot is no longer planned -> Drafts/stale (never deleted)
     keep = {s["name"] + "_logo.png" for s in shots}
+    keep |= {s["name"] + "_features_logo.png" for s in shots}
     for f in sorted(os.listdir(D["Drafts"])):
         if f.endswith("_logo.png") and f not in keep:
             st = os.path.join(D["Drafts"], "stale"); os.makedirs(st, exist_ok=True)
@@ -134,6 +144,9 @@ if "logo_frac" in spec:
     logo_args.extend(["--frac", str(spec["logo_frac"])])
 if "watermark" in spec:  # opacity of the tiled text watermark (brand.py default 0.14; 0 = off)
     logo_args.extend(["--wm", str(spec["watermark"])])
-subprocess.run([sys.executable, "-I", os.path.join(HERE, "brand.py"), *logo_args, D["Drafts"], *finals], check=True)
+feat = [f for f in finals if f.endswith("_features.png")]
+rest = [f for f in finals if f not in feat]
+subprocess.run([sys.executable, "-I", os.path.join(HERE, "brand.py"), *logo_args, D["Drafts"], *rest], check=True)
+if feat: subprocess.run([sys.executable, "-I", os.path.join(HERE, "brand.py"), *[x for x in logo_args if x not in ("--pos", spec.get("logo_pos"))], "--pos", "tl", D["Drafts"], *feat], check=True)
 sheet([os.path.join(D["Drafts"], os.path.splitext(os.path.basename(f))[0] + "_logo.png") for f in finals],
       os.path.join(D["Drafts"], "contact_sheet.png"))

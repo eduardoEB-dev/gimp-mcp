@@ -226,3 +226,8 @@ python -I run_blend.py "<model.blend>" "<file.3mf>" "<output>" --spec spec.json 
 | 2026-12-02 | BushLeague Keychain P1S (`run_blend.py` with `Keychain\BushLeague\v1\BushLeague Keychain.blend` + P1S 3MF): flat 4 mm keychain, tabletop, one `extra_shots` "thumb" (az -15, el 55, frame_mm 115, exposure -0.3), `assign` per part (one 3MF object w/ parts). Default shots skipped (height 4 mm → framing too tight); `center_mm` pushed it off-center, left out. Run by Claude | `G:\gimp-mcp\Projects\Keychain\BushLeague\Ad Images\` (spec.json) |
 
 Add a row after each run.
+
+## Hero feature panel (automatic)
+Final renders also write `<hero>_features.png` (`features.py`): the hero shot shrunk left + a TryCatch-style "WHAT YOU GET" panel on the right (digital download, tested on Bambu, customize colors, 3MF, commercial use). Branded like the rest -> `Drafts\<hero>_features_logo.png`.
+Spec: `"features": false` = off; or a list of `[icon, title, subtitle]` (icon = Segoe Fluent glyph or "3MF"); `"features_shot"` picks the shot (default hero, else the first shot).
+

@@ -96,8 +96,18 @@ for n in names:
     blender(n, fg, samples, res, "fg"); blender(n, bg, samples, res, "bg")
     out = os.path.join(D["Renders/no_logo"], f"{n}.png")
     subprocess.run([sys.executable, "-I", os.path.join(HERE, "comp.py"), fg, bg, out], check=True); finals.append(out); print("RENDERED", n)
+fs = spec.get("features", True)  # hero copy + "WHAT YOU GET" panel (features.py); false = off, or a list of [icon, title, subtitle]
+if fs:
+    hn = spec.get("features_shot") or ("hero" if "hero" in names else names[0])
+    src = os.path.join(D["Renders/no_logo"], f"{hn}.png"); fo = os.path.join(D["Renders/no_logo"], f"{hn}_features.png")
+    if os.path.exists(src):
+        cmd = [sys.executable, "-I", os.path.join(HERE, "features.py"), src, fo]
+        if isinstance(fs, list):
+            ij = os.path.join(D["Work"], "features_items.json"); json.dump(fs, open(ij, "w", encoding="utf-8")); cmd += ["--items", ij]
+        subprocess.run(cmd, check=True); finals.append(fo); print("FEATURES", hn)
 for f in finals:  # spec "logo": {"<shot>": ["tr", 0.26]} moves/resizes the card off the product
-    pos, frac = spec.get("logo", {}).get(os.path.splitext(os.path.basename(f))[0], ["br", 0.34])
+    stem = os.path.splitext(os.path.basename(f))[0]
+    pos, frac = spec.get("logo", {}).get(stem, ["tl", 0.34] if stem.endswith("_features") else ["br", 0.34])
     subprocess.run([sys.executable, "-I", os.path.join(HERE, "brand.py"), "--pos", pos, "--frac", str(frac), D["Drafts"], f], check=True)
 sheet([os.path.join(D["Drafts"], os.path.splitext(os.path.basename(f))[0] + "_logo.png") for f in finals],
       os.path.join(D["Drafts"], "contact_sheet.png"))

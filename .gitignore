@@ -58,3 +58,7 @@ node_modules/
 *.gcode
 *.bak*
 /result.json
+
+# per-repo Claude skills (profile.py)
+.claude/skills/
+.claude/skills-off/

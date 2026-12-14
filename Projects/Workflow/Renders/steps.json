@@ -56,7 +56,7 @@
    "kind": "ask",
    "doc": ["steps:1"],
    "show": ["test"],
-   "do": "Look at {out}\\Renders\\test\\contact_sheet.png yourself first (colors vs 3MF, cap text upright, nothing cropped, right cups/caps), then show it + the shot list to the user. STOP and wait.\nOK -> python -I step.py approve \"{out}\" --said \"<user's exact words>\"\nChanges -> edit the spec in the output folder ({spec}) with the keys from 'Optional spec file', then python -I step.py back \"{out}\" test. Theme change -> step.py var ... theme <t> + step.py back \"{out}\" spec (then fix the spec's theme)."
+   "do": "Look at {out}\\Renders\\test\\contact_sheet.png yourself first (colors vs 3MF, cap text upright, nothing cropped, right cups/caps), then show it + the shot list to the user. Test renders are blurry ON PURPOSE (400 px, 24 samples, focus blur on the product): judge colors + framing only, never sharpness. Finals render the product sharp (2000 px, no blur) over a blurred set: say so to the user. STOP and wait.\nOK -> python -I step.py approve \"{out}\" --said \"<user's exact words>\"\nChanges -> edit the spec in the output folder ({spec}) with the keys from 'Optional spec file', then python -I step.py back \"{out}\" test. Theme change -> step.py var ... theme <t> + step.py back \"{out}\" spec (then fix the spec's theme)."
   },
   {
    "id": "final",
